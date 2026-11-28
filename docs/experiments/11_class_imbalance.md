@@ -81,8 +81,8 @@ their spread is mostly noise.
 - **cut points per labeler:** the labeler's scores in the held-out group are cut at the quantiles
   that give the labeler's class shares in the **other** groups' ratings (the top share-of-5s becomes
   a 5, and so on). The cut points use the held-out group's own predictions, which use no labels, and
-  the other groups' labels: no held-out label is used (tested: changing them leaves every mapped
-  class the same). Fitting the cut points on the other groups' predictions instead would leak, since
+  the other groups' labels: no held-out label is used (tested on synthetic data: changing the held-out labels leaves every
+  mapped class the same). Fitting the cut points on the other groups' predictions instead would leak, since
   their models were trained on this group's labels. Within a labeler the order is kept, so ranking
   cannot change;
 - **random with the same shares:** ratings drawn at random with the labeler's shares (the mean of 20
@@ -308,7 +308,7 @@ only, all with §5.1's output (cut points per labeler at the labeler's own share
 - **Ordinal (O1 against O0).** A proportional-odds (cumulative-logit) model per labeler, which
   treats the ratings as ordered classes: one set of feature weights and a threshold per boundary
   between ratings; its score is the expected rating. Against ridge regression on the rating, per
-  labeler, on the same inputs. The gradient is tested against a numerical one.
+  labeler, on the same inputs.
 - **Consensus (C1 against C0).** One model for all experts, trained on the mean of every expert's
   rating in force at the entry's time, so that one labeler's noise weighs less. Against the same
   pooled model on each entry's own rating. The consensus exists for 89.6% of rows (elsewhere no
@@ -318,7 +318,7 @@ only, all with §5.1's output (cut points per labeler at the labeler's own share
   shoulder tilt, lean, torso length, wrist height, a raised hand, a hand at the head, crossed arms,
   elbow spread, keypoint visibility and pose matching (window means, and SDs of shoulder and wrist
   height; 13 columns). From the COCO body keypoints only (shoulders, elbows, wrists, hips; the face
-  keypoints are never used, tested), lengths over shoulder width, so that distance to the camera does
+  keypoints are never used), lengths over shoulder width, so that distance to the camera does
   not scale them (experiment 10's seat check found the existing features do vary with it). Posture
   exists for the original recordings only, so P0 and P1 both train on originals; the other arms train
   on the augmented copies too, as every model so far.

@@ -13,6 +13,8 @@ resumable command (as run_all does for the experiment itself):
   training_variants  an ordinal model, training on the experts' consensus, and posture as inputs, each
                      against its reference (scripts/clustering/training_variants.py; ~30-40 min; needs
                      posture: it reruns when posture does)
+  emotion            experiment 12: the students' facial emotion (DIPSER's emotion.json in the subject
+                     archives) as inputs (scripts/clustering/emotion.py; CPU, roughly 20-40 min)
 
 Needs what experiment 10's run left: the label rows (cached), the feature and track caches, the
 frames and label archives, and <out>/ablation/ablation_predictions.csv.gz. A step that already
@@ -29,13 +31,16 @@ from pathlib import Path
 
 from scripts.clustering.run_all import run_step, stamp
 
-STEPS = ["seat_check", "behaviour_profile", "posture", "training_variants"]
-SEND = {"seat_check": "seat_check", "behaviour_profile": "behaviour_profile", "training_variants": "training_variants"}
+DEFAULT_CONFIG = "docs/experiments/10_clustering.json"
+CONFIG_OF = {"emotion": "docs/experiments/12_emotion.json"}
+STEPS = ["seat_check", "behaviour_profile", "posture", "training_variants", "emotion"]
+SEND = {"seat_check": "seat_check", "behaviour_profile": "behaviour_profile", "training_variants": "training_variants",
+        "emotion": "emotion"}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default="docs/experiments/10_clustering.json")
+    ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--set", nargs="*", default=[])
     ap.add_argument("--out", default="outputs/experiments/10_clustering_v2")
     ap.add_argument("--only", nargs="*", default=STEPS, choices=STEPS)
@@ -49,13 +54,17 @@ def main() -> None:
     need = out / "ablation" / "ablation_predictions.csv.gz"
     if not need.exists():
         stamp(f"note: {need} is missing: seat_check's model analysis and training_variants' reference are skipped")
-    base = ["--config", args.config, "--out", str(out)] + (["--set", *args.set] if args.set else [])
+    sets = ["--set", *args.set] if args.set else []
+    base = ["--config", args.config, "--out", str(out)] + sets
     stamp(f"experiment 10 follow-ups: {', '.join(args.only)}; out {out}")
     keys = {}
     for name in [s for s in STEPS if s in args.only]:
         extra = ["--device", args.device] if name == "posture" and args.device is not None else []
         upstream = keys.get("posture", "") if name == "training_variants" else ""
-        keys[name] = run_step(name, [sys.executable, "-m", f"scripts.clustering.{name}"] + base + extra, logs,
+        # experiment 12 has its own config file (the same content as 10's) unless one is given
+        args_ = (["--config", CONFIG_OF[name], "--out", str(out)] + sets
+                 if name in CONFIG_OF and args.config == DEFAULT_CONFIG else base)
+        keys[name] = run_step(name, [sys.executable, "-m", f"scripts.clustering.{name}"] + args_ + extra, logs,
                               set(args.redo), args.dry_run, upstream)
     send = [str(out / SEND[n]) for n in args.only if n in SEND]
     stamp("all done. Send back: " + ", ".join(send))
