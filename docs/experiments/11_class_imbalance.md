@@ -1,13 +1,14 @@
 # Class imbalance: what it does and how to report around it
 
 *28 November 2026. Config [`11_class_imbalance.json`](11_class_imbalance.json): experiment 10's
-config, unchanged (the same hash, `b1c2d485d3db`, as [`09_vfoa.json`](09_vfoa.json)). No model is
-trained: the analysis reads experiment 10's saved held-out predictions
+config, unchanged (the same hash, `b1c2d485d3db`, as [`09_vfoa.json`](09_vfoa.json)). §5.1–5.3
+train no model: they read experiment 10's saved held-out predictions
 (`outputs/experiments/10_clustering_v2/ablation/ablation_predictions.csv.gz`, group split) with
 `python -m scripts.analysis.imbalance_scoring`; results in
 `outputs/experiments/10_clustering_v2/imbalance/`. It brings together what experiments 06, 09 and 10
 found about the imbalance, and adds a way to turn the models' scores into 1–5 ratings that use the
-scale as the labelers do.*
+scale as the labelers do. §5.4 then trains three variants (an ordinal model, the experts' consensus
+as target, body posture as inputs) with `python -m scripts.clustering.followups`.*
 
 ## 1. Why this experiment
 
@@ -293,7 +294,115 @@ Three ideas, each a way to get more from the same scores:
   are ahead only of `base`, which ranks the self-report backwards (−0.083).
 
 So §5.1's mapping is the best 1–5 output these predictions give. What is left needs other training
-(an ordinal model, a consensus target) or new information, not another way to read the same scores.
+(an ordinal model, a consensus target) or new information, not another way to read the same scores:
+§5.4 tries both.
+
+### 5.4 Other training: an ordinal model, a consensus target, body posture
+
+*After §5.3: `python -m scripts.clustering.followups` (steps `posture` and `training_variants`, run on
+the GPU machine; results `outputs/experiments/10_clustering_v2/training_variants/training_variants.json`).
+New models are trained, unlike §5.1–5.3, each against a reference that differs from it in one thing
+only, all with §5.1's output (cut points per labeler at the labeler's own shares) and scoring.*
+
+**The three variants:**
+- **Ordinal (O1 against O0).** A proportional-odds (cumulative-logit) model per labeler, which
+  treats the ratings as ordered classes: one set of feature weights and a threshold per boundary
+  between ratings; its score is the expected rating. Against ridge regression on the rating, per
+  labeler, on the same inputs. The gradient is tested against a numerical one.
+- **Consensus (C1 against C0).** One model for all experts, trained on the mean of every expert's
+  rating in force at the entry's time, so that one labeler's noise weighs less. Against the same
+  pooled model on each entry's own rating. The consensus exists for 89.6% of rows (elsewhere no
+  expert rating is in force); it is a training target only, and every arm is scored on each entry's
+  own rating.
+- **Posture (P1 against P0).** Body posture as extra inputs, per labeler: shoulder height in the box,
+  shoulder tilt, lean, torso length, wrist height, a raised hand, a hand at the head, crossed arms,
+  elbow spread, keypoint visibility and pose matching (window means, and SDs of shoulder and wrist
+  height; 13 columns). From the COCO body keypoints only (shoulders, elbows, wrists, hips; the face
+  keypoints are never used, tested), lengths over shoulder width, so that distance to the camera does
+  not scale them (experiment 10's seat check found the existing features do vary with it). Posture
+  exists for the original recordings only, so P0 and P1 both train on originals; the other arms train
+  on the augmented copies too, as every model so far.
+
+**Common to all:** experiment 10's `base` inputs (36 columns), median-imputed and standardised on the
+training rows; group split; every model's strength chosen by an inner cross-validation grouped by
+class session, inside the training groups only. Fixed before the run: three primary comparisons on
+the experts' labels, QWK O1 − O0, C1 − C0 and P1 − P0, each at 98.33% (Bonferroni for three);
+bootstrap over class sessions (1,000), paired on the same entries. O0 against experiment 10's saved
+`base` predictions checks the pipeline (95%).
+
+**Posture coverage** (checked on the run's cache): all 52 original recordings; a pose matched to the
+track in 100% of tracked frames (the person detector is the pose model, so every track carries its
+keypoints); both shoulders above the keypoint threshold, which every length needs, in 96.6%. Posture
+was measured, not missing, for nearly every row. The posture pass took 86.5 minutes on the GPU.
+
+**Experts' labels** (21,519 entries):
+
+| Arm | QWK | Macro-F1 | Balanced accuracy | Recall of 2 / 3 / 4 / 5 | MAE | Macro-MAE | Spearman (score) | Spearman within labeler |
+|---|---|---|---|---|---|---|---|---|
+| `base` (experiment 10, §5.1) | +0.103 | 0.286 | 0.287 | 44% / 44% / 18% / 9% | 0.781 | 1.115 | +0.055 | +0.025 |
+| O0 ridge, per labeler | +0.103 | 0.284 | 0.285 | 44% / 44% / 18% / 8% | 0.783 | 1.115 | +0.052 | +0.020 |
+| O1 ordinal, per labeler | +0.102 | 0.288 | 0.289 | 45% / 44% / 17% / 9% | 0.780 | 1.121 | +0.050 | +0.022 |
+| C0 ridge, pooled, own rating | +0.099 | 0.281 | 0.282 | 44% / 44% / 15% / 9% | 0.786 | 1.125 | +0.039 | +0.009 |
+| C1 ridge, pooled, consensus | +0.064 | 0.280 | 0.281 | 43% / 45% / 15% / 10% | 0.801 | 1.163 | −0.009 | −0.029 |
+| P0 ridge, per labeler, originals | +0.104 | 0.285 | 0.286 | 44% / 44% / 18% / 8% | 0.781 | 1.111 | +0.058 | +0.036 |
+| P1 the same + posture | **+0.110** | 0.289 | 0.290 | 44% / 44% / 17% / 10% | 0.779 | 1.101 | +0.064 | +0.044 |
+| *Human: another expert's rating in force (§5.1)* | +0.138 | 0.351 | 0.350 | 44% / 60% / 27% / 9% | 0.682 | 1.041 | – | – |
+
+**The comparisons** (98.33% intervals for the three primary ones, 95% for the check):
+
+| Comparison | QWK | Macro-F1 | Balanced accuracy | Macro-MAE | Verdict |
+|---|---|---|---|---|---|
+| O1 − O0 (ordinal) | −0.002 [−0.012, +0.008] | +0.004 [−0.002, +0.012] | +0.004 [−0.002, +0.012] | +0.007 [−0.006, +0.022] | not supported |
+| C1 − C0 (consensus) | **−0.038 [−0.075, −0.010]** | −0.002 [−0.013, +0.007] | −0.001 [−0.012, +0.009] | +0.040 [−0.000, +0.091] | worse |
+| P1 − P0 (posture) | +0.005 [−0.009, +0.019] | +0.004 [−0.001, +0.008] | +0.004 [−0.002, +0.009] | −0.009 [−0.024, +0.007] | not supported |
+| O0 − `base` (check) | −0.000 [−0.005, +0.005] | −0.002 [−0.006, +0.001] | −0.002 [−0.006, +0.002] | −0.001 [−0.008, +0.006] | the same |
+
+**QWK per labeler:**
+
+| Arm | labeler_01 | labeler_02 | labeler_03 | labeler_04 | labeler_05 |
+|---|---|---|---|---|---|
+| `base` (experiment 10) | +0.099 | +0.281 | +0.098 | +0.024 | −0.171 |
+| O0 ridge, per labeler | +0.097 | +0.288 | +0.099 | +0.017 | −0.149 |
+| O1 ordinal, per labeler | +0.082 | +0.281 | +0.115 | +0.029 | −0.158 |
+| C0 ridge, pooled, own rating | +0.105 | +0.050 | +0.096 | +0.013 | +0.044 |
+| C1 ridge, pooled, consensus | +0.052 | +0.042 | +0.067 | +0.015 | +0.047 |
+| P0 ridge, per labeler, originals | +0.100 | +0.279 | +0.097 | +0.029 | −0.171 |
+| P1 the same + posture | +0.109 | +0.266 | +0.097 | +0.052 | −0.155 |
+
+**Self-report** (2,463 entries; the consensus is the experts', so only O and P):
+
+| Arm | QWK | Macro-F1 | Balanced accuracy | MAE | Spearman (score) |
+|---|---|---|---|---|---|
+| `base` (experiment 10, §5.2) | −0.079 | 0.194 | 0.194 | 0.986 | −0.130 |
+| O0 ridge | −0.087 | 0.191 | 0.191 | 0.991 | −0.136 |
+| O1 ordinal | −0.069 | 0.196 | 0.196 | 0.977 | −0.128 |
+| P0 ridge, originals | −0.085 | 0.179 | 0.179 | 0.999 | −0.125 |
+| P1 the same + posture | −0.051 | 0.191 | 0.191 | 0.972 | −0.100 |
+
+| Comparison | QWK | Macro-F1 | Balanced accuracy |
+|---|---|---|---|
+| O1 − O0 | +0.018 [−0.029, +0.065] | +0.005 [−0.004, +0.013] | +0.005 [−0.004, +0.013] |
+| P1 − P0 | +0.033 [−0.006, +0.082] | +0.012 [−0.001, +0.028] | +0.012 [−0.001, +0.029] |
+| O0 − `base` (check) | −0.008 [−0.026, +0.009] | −0.003 [−0.014, +0.005] | −0.003 [−0.015, +0.006] |
+
+- **The pipeline reproduces experiment 10.** O0, a ridge per labeler trained afresh, scores the same
+  as experiment 10's saved `base` predictions (QWK 0.103 both, difference 0.000 [−0.005, +0.005]), so
+  the differences below come from the variants, not from the new code.
+- **An ordinal model changes nothing** (−0.002). Treating the ratings as ordered classes cannot add
+  signal that the inputs do not carry, and with cut points at the labeler's shares, only the order of
+  the scores matters, which ridge already gives.
+- **Training on the consensus is worse** (−0.038, the only clear result). Every arm is scored on each
+  labeler's own ratings, and the consensus removes what is particular to each labeler, which is part
+  of what is being predicted: the labelers differ in how they use the scale (§2) and in what they
+  respond to (experiment 10's seat check and behaviour profile). Pooling alone already costs labeler_02
+  (0.288 → 0.050, as in §5.3); the consensus then costs labeler_01 and labeler_03 too.
+- **Posture adds at most a sliver.** P1 is the best arm (QWK 0.110, Spearman within labeler 0.044
+  against 0.036), but +0.005 [−0.009, +0.019] is not supported, and per labeler it gains on labeler_01
+  and labeler_04 and loses on labeler_02. With posture measured for nearly every row, this is a
+  negative result, not a coverage problem.
+- **The self-report stays below chance in every arm.** Posture moves it closest to zero (−0.051,
+  +0.033 [−0.006, +0.082]), not significantly. The features rank the self-report slightly backwards,
+  as in §5.2, whatever the model.
 
 ## 6. Conclusion
 
@@ -308,7 +417,12 @@ So §5.1's mapping is the best 1–5 output these predictions give. What is left
   by a human. On the self-report there is no signal for them to map.
 - **Nothing else read from the same scores does better** (§5.3): tempered or equal shares, a pooled
   model, or averaging three models all tie or lose. The cut points at each labeler's own shares are the
-  best output these predictions give; more would need other training or new information.
+  best output these predictions give.
+- **Other training does not do better either** (§5.4): an ordinal model ties ridge (−0.002), training
+  on the experts' consensus is worse (−0.038 [−0.075, −0.010]), and body posture as extra inputs
+  adds at most a sliver (QWK 0.110 against 0.104, +0.005 [−0.009, +0.019], not supported), with
+  posture measured for 96.6% of tracked frames. The ceiling with these inputs is a QWK of about
+  0.10–0.11, against 0.138 between experts; more would need information the features do not carry.
 - **Metrics:** report QWK, macro-F1, balanced accuracy and per-class recall next to Spearman and AUC,
   and the human reference on the same entries. Do not headline MAE or macro-MAE: they favour a
   constant 3, even over a human.
@@ -317,16 +431,20 @@ So §5.1's mapping is the best 1–5 output these predictions give. What is left
 - **For a deployed 1–5 output:** cut points per labeler on the model's score. For "highly engaged"
   alone, the scores are too weak to be useful (a 1.24-fold lift).
 
-**Not run:** the activity split, an ordinal (cumulative-logit) model, training on the experts'
-consensus, and a detector trained for ≥ 4 with class weights.
+**Not run:** the activity split, and a detector trained for ≥ 4 with class weights.
 
 ## Appendix A: reproducing
 
 ```
 python -m scripts.analysis.imbalance_scoring        # §5.1-5.2, ~8 min; reads experiment 10's saved predictions
 python -m scripts.analysis.imbalance_variants       # §5.3, ~3 min; also reads Appendix D's saved predictions
+python -m scripts.clustering.followups --only posture training_variants --device 0
+                                                    # §5.4: posture ~1.5 h on a GPU (cached, resumes per
+                                                    # recording), then the training variants
 ```
 
 Options: `--predictions`, `--arms`, `--boot`, `--out` (and `--within` for the variants). Tests, with
 known answers (the mappings, the share rules, the leakage guard, the metrics against hand and library
-values): `tests/test_imbalance_scoring.py`, `tests/test_imbalance_variants.py`.
+values): `tests/test_imbalance_scoring.py`, `tests/test_imbalance_variants.py`; for §5.4 (the posture
+signals and that face keypoints are never used, the ordinal gradient against a numerical one, that no
+held-out label reaches a fit, the consensus): `tests/test_training_variants.py`.
