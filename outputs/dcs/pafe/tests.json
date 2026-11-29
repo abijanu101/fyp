@@ -1,0 +1,144 @@
+{
+ "P1_per_person": {
+  "p0": {
+   "n": 25,
+   "p": 0,
+   "y": 63,
+   "n_share_of_yn": 0.284
+  },
+  "p1": {
+   "n": 13,
+   "p": 33,
+   "y": 42,
+   "n_share_of_yn": 0.236
+  },
+  "p10": {
+   "n": 10,
+   "p": 2,
+   "y": 76,
+   "n_share_of_yn": 0.116
+  },
+  "p11": {
+   "n": 22,
+   "p": 20,
+   "y": 46,
+   "n_share_of_yn": 0.324
+  },
+  "p15": {
+   "n": 21,
+   "p": 0,
+   "y": 67,
+   "n_share_of_yn": 0.239
+  },
+  "p21": {
+   "n": 15,
+   "p": 0,
+   "y": 73,
+   "n_share_of_yn": 0.17
+  },
+  "p22": {
+   "n": 2,
+   "p": 0,
+   "y": 86,
+   "n_share_of_yn": 0.023
+  },
+  "p3": {
+   "n": 0,
+   "p": 16,
+   "y": 72,
+   "n_share_of_yn": 0.0
+  },
+  "p35": {
+   "n": 4,
+   "p": 0,
+   "y": 83,
+   "n_share_of_yn": 0.046
+  },
+  "p40": {
+   "n": 5,
+   "p": 0,
+   "y": 83,
+   "n_share_of_yn": 0.057
+  },
+  "p42": {
+   "n": 23,
+   "p": 0,
+   "y": 65,
+   "n_share_of_yn": 0.261
+  },
+  "p49": {
+   "n": 1,
+   "p": 0,
+   "y": 87,
+   "n_share_of_yn": 0.011
+  },
+  "p5": {
+   "n": 28,
+   "p": 5,
+   "y": 55,
+   "n_share_of_yn": 0.337
+  },
+  "p50": {
+   "n": 12,
+   "p": 23,
+   "y": 53,
+   "n_share_of_yn": 0.185
+  },
+  "p8": {
+   "n": 25,
+   "p": 0,
+   "y": 63,
+   "n_share_of_yn": 0.284
+  }
+ },
+ "P1_n_share_by_quarter": {
+  "0-15": 0.162,
+  "15-30": 0.169,
+  "30-45": 0.21,
+  "45-60": 0.13
+ },
+ "P1_latency_median_s": {
+  "n": 1.76,
+  "p": 2.08,
+  "y": 1.64
+ },
+ "P1_latency_n_minus_y_within_person": {
+  "median_s": 0.2,
+  "people_slower_when_n": 9,
+  "people": 12
+ },
+ "P2_P3_within_person": {
+  "move_before": {
+   "auc_within_person_z": 0.475,
+   "people_higher_when_n": 8,
+   "people": 12
+  },
+  "move_last5": {
+   "auc_within_person_z": 0.467,
+   "people_higher_when_n": 6,
+   "people": 12
+  },
+  "move_after": {
+   "auc_within_person_z": 0.596,
+   "people_higher_when_n": 10,
+   "people": 12
+  },
+  "unusual": {
+   "auc_within_person_z": 0.485,
+   "people_higher_when_n": 5,
+   "people": 12
+  },
+  "bright_before": {
+   "auc_within_person_z": 0.487,
+   "people_higher_when_n": 5,
+   "people": 12
+  },
+  "after_vs_before_ratio_median": 1.49
+ },
+ "P4_thumbnail": {
+  "random_folds_auc": 0.749,
+  "leave_one_person_out_auc": 0.549,
+  "person_usual_rate_auc": 0.687,
+  "n_probes": 1220
+ }
+}
