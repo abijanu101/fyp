@@ -15,6 +15,8 @@ resumable command (as run_all does for the experiment itself):
                      posture: it reruns when posture does)
   emotion            experiment 12: the students' facial emotion (DIPSER's emotion.json in the subject
                      archives) as inputs (scripts/clustering/emotion.py; CPU, roughly 20-40 min)
+  temporal           experiment 13: a sequence model over the seconds before each entry, a subject
+                     split and a consensus target (scripts/clustering/temporal.py; GPU if present)
 
 Needs what experiment 10's run left: the label rows (cached), the feature and track caches, the
 frames and label archives, and <out>/ablation/ablation_predictions.csv.gz. A step that already
@@ -32,10 +34,10 @@ from pathlib import Path
 from scripts.clustering.run_all import run_step, stamp
 
 DEFAULT_CONFIG = "docs/experiments/10_clustering.json"
-CONFIG_OF = {"emotion": "docs/experiments/12_emotion.json"}
-STEPS = ["seat_check", "behaviour_profile", "posture", "training_variants", "emotion"]
+CONFIG_OF = {"emotion": "docs/experiments/12_emotion.json", "temporal": "docs/experiments/13_temporal.json"}
+STEPS = ["seat_check", "behaviour_profile", "posture", "training_variants", "emotion", "temporal"]
 SEND = {"seat_check": "seat_check", "behaviour_profile": "behaviour_profile", "training_variants": "training_variants",
-        "emotion": "emotion"}
+        "emotion": "emotion", "temporal": "temporal"}
 
 
 def main() -> None:
@@ -59,7 +61,7 @@ def main() -> None:
     stamp(f"experiment 10 follow-ups: {', '.join(args.only)}; out {out}")
     keys = {}
     for name in [s for s in STEPS if s in args.only]:
-        extra = ["--device", args.device] if name == "posture" and args.device is not None else []
+        extra = ["--device", args.device] if name in ("posture", "temporal") and args.device is not None else []
         upstream = keys.get("posture", "") if name == "training_variants" else ""
         # experiment 12 has its own config file (the same content as 10's) unless one is given
         args_ = (["--config", CONFIG_OF[name], "--out", str(out)] + sets

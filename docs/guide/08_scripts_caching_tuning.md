@@ -590,12 +590,13 @@ modes by window AUC. AUC, not MAE: on these labels a constant 3 beats the models
 | `inspect_labels.py` | `python -m scripts.data_visualization.inspect_labels` | label distribution, labeler agreement, class balance for a grid of thresholds |
 | `check_scb.py` | `python -m scripts.data_visualization.check_scb` | SCB detections drawn on 12 sampled frames (the §11 sanity check) |
 | `scb_viewer.py` | `python -m scripts.data_visualization.scb_viewer g e c` | play a camera with SCB boxes; per-class confidence sliders |
+| `cluster_viewer.py` | `python -m scripts.data_visualization.cluster_viewer g e c [--space desc\|hdb\|sync:<channel>]` | play a session with experiment 10's class-relative groups (Chapter 15): each student's box coloured by its group in the current window, a colour following a group from window to window; a timeline of the largest group's share and every track's group per window. Reads the cached frame and feature passes; `--snapshot` renders one frame to a PNG |
 | `augment_viewer.py` | `python -m scripts.data_visualization.augment_viewer g e c` | preview data augmentations (colour, noise, hflip, masking) on a frame, with the manual boxes transformed alongside; the same transforms the augmented training copies use |
 | `label_viewer.py` | `python scripts/data_visualization/label_viewer.py g e c` | play a camera with every labeler's live attention values |
 | `plot_labels.py` | `python scripts/data_visualization/plot_labels.py g e s` or `--scan` | attention step plots per student and per session |
 | `player.py` | `python scripts/data_visualization/player.py data/DIPSER/DIPSEER` | six-camera synchronised player |
 
-The first four import `src` and need `-m`; the last three are standalone files. Two more files
+The first five import `src` and need `-m`; the last three are standalone files. Two more files
 are one-off helpers: `camera_previews.py` saves the first frame of each camera ZIP, and
 `annotation_helper.py` (hard-coded paths, no command line) was used while drawing the manual boxes.
 

@@ -124,6 +124,7 @@ python -m scripts.data_visualization.inspect_labels    # label distribution, agr
 python -m scripts.data_visualization.check_scb         # SCB behaviour detections on a DIPSER sample (§11 gate)
 python -m scripts.data_visualization.augment_viewer group_01 experiment_03 context_cam_02   # preview augmentations + transformed boxes
 python -m scripts.data_visualization.scb_viewer group_01 experiment_04 context_cam_03   # play a camera with SCB boxes, per-class sliders
+python -m scripts.data_visualization.cluster_viewer group_01 experiment_03 context_cam_01   # play a session with experiment 10's class-relative groups
 ```
 
 The rest are standalone (OpenCV/matplotlib only, run as files):
