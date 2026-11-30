@@ -17,8 +17,9 @@ model per labeler or one model with the labeler as an input; scores become 1-5 r
       labelers with the labeler as an input, trained on the rating minus the labeler's mean
   G2  R0's fitted prediction (the same fold's ridge models, fixed), plus a gated correction from the
       GRU capped at +-0.5 ("primary prediction, gated correction", as Fragkiadakis et al.'s fusion):
-      it starts exactly at R0 (correction layer zero-initialised, gate bias -2). R0's predictions on
-      the training rows are in-sample (ridge, 36 columns, thousands of rows per labeler).
+      it starts exactly at R0 (correction layer zero-initialised, gate bias -2). For training and
+      early stopping, R0 is refitted per seed without the inner validation sessions, so the base is
+      out of sample where the correction is judged; the test rows use R0 itself.
   G1s the same GRU on the same sequences with each row's seconds in a fixed random order (added after
       the first run): G1 - G1s is what the order in time adds, with the model held fixed
 Causality: G1, G1s and R1 use only seconds before the entry, normalised from the past. R0 and G2 use
@@ -158,11 +159,16 @@ def make_net(c_in: int, n_lab: int, gated: bool):
 
 
 def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, y: np.ndarray, train: np.ndarray, test: np.ndarray,
-            base: np.ndarray | None, seeds: list[int], epochs: int, patience: int, device: str) -> tuple[np.ndarray, dict]:
+            base: np.ndarray | None, seeds: list[int], epochs: int, patience: int, device: str,
+            base_fit=None) -> tuple[np.ndarray, dict]:
     """The mean over seeds of a sequence model's test scores (rating scale); info per seed: epochs
     run, the best epoch and its inner validation Spearman. base: None (G1) or R0's prediction for
-    every train and test row (G2, which then learns a gated correction to it). Per seed the inner
-    validation class sessions are chosen first; the labeler means come from the fitting rows only."""
+    the test rows (G2, which then learns a gated correction to it). base_fit(mask) -> R0 refitted
+    on `mask` only, predicting every row: per seed G2 trains and validates against R0 refitted
+    without the inner validation sessions, so the base is out of sample on the validation rows (an
+    R0 fitted on them would look far better there than on new data, and early stopping would then
+    reject any correction). The test rows use `base`, R0 itself. Per seed the inner validation
+    class sessions are chosen first; the labeler means come from the fitting rows only."""
     import torch
 
     from scripts.clustering.training_variants import entry_scores, within_labeler_spearman
@@ -189,8 +195,12 @@ def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, y: np.ndarray, train: np.ndarray,
         lab_mean = pd.Series(y[fm]).groupby(r.loc[fm, "labeler"].to_numpy()).mean()
         off = r["labeler"].map(lab_mean).fillna(float(np.mean(y[fm]))).to_numpy(float)
         yc = (y - off).astype(np.float32)
-        B = (np.zeros(len(r), np.float32) if base is None
-             else np.where(np.isfinite(base), base - off, 0.0).astype(np.float32))
+        if base is None:
+            B = np.zeros(len(r), np.float32)
+        else:
+            inner = base_fit(fm) if base_fit is not None and vm.any() else base   # R0 without the validation sessions
+            b = np.where(test, base, inner)
+            B = np.where(np.isfinite(b), b - off, 0.0).astype(np.float32)
         torch.manual_seed(seed)
         net = make_net(Xseq.shape[2], len(labs), base is not None).to(device)
         opt = torch.optim.Adam(net.parameters(), lr=1e-3, weight_decay=1e-4)
@@ -329,8 +339,11 @@ def main() -> None:
                     ok = tem & np.isfinite(p)
                     preds[arm].append(fold_entries(r, ok, p[ok], name))
                     info[arm][name] = c
+                refit = lambda fm, _trm=trm, _tem=tem: fit_predict(r, Xs, y, fm, _trm | _tem, "ridge", True,
+                                                                   RIDGE_GRID, rng=rng)[0]
                 for arm, XX, base in (("G1", Xseq, None), ("G1s", Xshuf, None), ("G2", Xseq, p0)):
-                    p, inf = fit_seq(r, XX, y, trm, tem, base, seeds, args.epochs, args.patience, device)
+                    p, inf = fit_seq(r, XX, y, trm, tem, base, seeds, args.epochs, args.patience, device,
+                                     base_fit=refit if arm == "G2" else None)
                     ok = tem & np.isfinite(p)
                     preds[arm].append(fold_entries(r, ok, p[ok], name))
                     info[arm][name] = inf

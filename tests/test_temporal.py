@@ -165,6 +165,25 @@ class TestSequenceModel(unittest.TestCase):
         np.testing.assert_allclose(g1[test], g2[test], rtol=1e-5, atol=1e-5)
         self.assertLessEqual(np.max(np.abs(g1[test] - base[test])), 0.5 + 1e-5)   # the correction is capped
 
+    def test_g2_validates_against_a_base_fitted_without_the_validation_sessions(self):
+        r, X, y = self.data()
+        test = (r["group"] == "g0").to_numpy()
+        seen = []
+
+        def base_fit(mask):
+            seen.append(mask.copy())
+            return np.full(len(y), 3.0)
+
+        base = np.full(len(y), 3.0)
+        fit_seq(r, X, y, ~test, test, base, [0, 1], epochs=2, patience=2, device="cpu", base_fit=base_fit)
+        self.assertEqual(len(seen), 2)                                    # once per seed
+        cls = r["cls"].to_numpy()
+        for m in seen:
+            self.assertFalse((m & test).any())                            # never the test rows
+            left_out = set(cls[~test]) - set(cls[m])
+            self.assertTrue(left_out)                                     # the validation sessions are out
+            self.assertTrue(set(cls[m]) <= set(cls[~test]))
+
     def test_gated_model_starts_at_r0(self):
         import torch
 

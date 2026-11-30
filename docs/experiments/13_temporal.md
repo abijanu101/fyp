@@ -97,10 +97,12 @@ read. Every arm uses the same rows, so the reference is retrained on them too (a
     the training class sessions, chosen first, so the labeler means come from the other four fifths
     only. The epochs run and the best epoch are recorded separately;
   - the mean of three seeds.
-- **G2** starts exactly at R0: its base is the same fold's fitted R0 prediction (in-sample on the
-  training rows, which ridge with 36 columns and thousands of rows per labeler barely overfits), the
-  correction layer starts at zero and the gate nearly closed (bias −2). It moves only as far as the
-  sequence earns. (In the first run G2 learned its own new linear base instead: §6.)
+- **G2** starts exactly at R0: the correction layer starts at zero and the gate nearly closed
+  (bias −2), so it moves only as far as the sequence earns. For training and early stopping, R0 is
+  refitted per seed without the inner validation sessions, so the base is out of sample on the rows
+  where the correction is judged; the test rows use the fold's R0 itself. (In the first run G2
+  learned its own new linear base; in the second its base was R0 fitted on the validation rows too:
+  §6.)
 - **Ridge strengths** come from the inner cross-validation of experiment 11 §5.4.
 
 **Splits:**
@@ -151,7 +153,8 @@ condition was not fixed before the run; §5 says how it was used.)
 ## 4. Results of the first run
 
 **To be replaced after the rerun.** These numbers come from the first run (commit `b26adca`), before
-the fixes in §6. What they are still good for:
+the fixes in §6. A second run (commit `b0e772d`) had the first five fixes but not the last (G2's
+base), so it is superseded too; the next run has all of them. What they are still good for:
 - R0 on the group split, and the pipeline check, are unaffected (same inputs, same cut points).
 - R1, G1 and G2 change: the sequence inputs are now normalised from the past, and G2 starts from R0.
 - Every decoded metric on the subject split (QWK, macro-F1, balanced accuracy) and the split's cost
@@ -300,6 +303,7 @@ An audit of the code after the first run found these faults. Each is fixed in
 | G2 learned a new linear base, not R0 | G2 − R0 measured a different model plus a correction, not a correction to R0 | G2's base is the fold's fitted R0 prediction; tested that it starts exactly there |
 | "Between students" grouped by student-activity | the between-student figures counted a student once per activity | person-level and student-activity figures reported separately |
 | Entry scores were not saved | rescoring needed a full rerun | every arm's entry scores saved next to `temporal.json` |
+| Found after the second run (`b0e772d`): G2's base was R0 fitted on all training rows, the inner validation rows included | on the validation rows the base was in sample, so it looked far better there than on new data, early stopping rejected any correction at the first epoch, and G2 stayed within 0.01 of R0 | per seed, R0 is refitted without the inner validation sessions for G2's training and early stopping; the test rows use R0 itself; tested that the refit never sees the validation sessions or the test rows |
 
 Also stated more precisely now: the reference's inputs reach about 2 s past the entry (§2), and
 the cut points are a retrospective batch measure (§3). A shuffled-order GRU (G1s) is added to
