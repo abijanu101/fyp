@@ -15,9 +15,10 @@ Rules, each chosen against a fault found in published code on this dataset (docs
     t is ever used.
   - Coverage is reported, never silently zero-filled: a second without the student has vis 0 and
     X 0 (the student's session mean after normalising), and the share of such seconds is printed.
-Normalised per student: each channel minus the student's own mean over the session (track joined
-across tracker-id pieces), over the student's SD, floored at SD_FLOOR of the recording's median SD
-over students (as experiment 10's TrackStandardiser), clipped to +-Z_CLIP. Uses no labels.
+Normalised per student, causally: each second's channels minus the student's own mean over their
+seconds so far (track joined across tracker-id pieces), over their SD so far, floored at SD_FLOOR of
+the recording's median SD over students as of that second (as experiment 10's TrackStandardiser, but
+from the past only), clipped to +-Z_CLIP. Uses no labels, and no frame after the second.
 
 Channels: kg.speed (Kalman centre speed over the box diagonal), rf.total and the nine residual-flow
 cells, head pose (hp.yaw, hp.head_height, hp.face_conf, hp.ear_asym) and the SCB behaviours
@@ -79,28 +80,47 @@ def per_second(t: np.ndarray, V: np.ndarray, fps: float) -> tuple[np.ndarray, np
     return u, M, np.minimum(cnt / max(fps, 1e-9), 1.0)
 
 
-def normalise(per_track: dict[int, np.ndarray]) -> dict[int, np.ndarray]:
-    """Each track's per-second channels minus its own mean, over its own SD floored at SD_FLOOR of
-    the median SD over tracks, clipped to +-Z_CLIP; NaN (undefined) becomes 0, the track's mean."""
-    import warnings
-
-    stats = {}
-    for tid, M in per_track.items():
-        with np.errstate(invalid="ignore"), warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)
-            stats[tid] = (np.nanmean(M, 0) if len(M) else np.full(M.shape[1], np.nan),
-                          np.nanstd(M, 0) if len(M) else np.full(M.shape[1], np.nan))
-    if not stats:
+def normalise(per_track: dict[int, tuple[np.ndarray, np.ndarray]]) -> dict[int, np.ndarray]:
+    """Causal per-student normalisation. per_track: {tid: (sec, M)} with sec sorted. Each second's
+    channels minus the student's mean over their seconds up to and including it, over their SD over
+    the same seconds; the SD is floored at SD_FLOOR of the median, over the recording's students, of
+    each student's SD as of that second (their latest second at or before it). Clipped to +-Z_CLIP;
+    NaN (undefined), and seconds with no spread yet anywhere, become 0. Nothing after a second
+    changes its value."""
+    if not per_track:
         return {}
-    sds = np.array([s for _, s in stats.values()])
-    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+    exp_mu, exp_sd = {}, {}
+    for tid, (sec, M) in per_track.items():
+        ok = np.isfinite(M)
+        V = np.where(ok, M, 0.0)
+        n = np.cumsum(ok, 0)
+        s1, s2 = np.cumsum(V, 0), np.cumsum(V * V, 0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mu = np.where(n > 0, s1 / np.maximum(n, 1), np.nan)
+            var = np.where(n > 0, s2 / np.maximum(n, 1) - mu * mu, np.nan)
+        exp_mu[tid], exp_sd[tid] = mu, np.sqrt(np.maximum(var, 0.0))
+    grid = np.unique(np.concatenate([np.asarray(sec) for sec, _ in per_track.values()]))
+    C = next(iter(per_track.values()))[1].shape[1]
+    G = np.full((len(per_track), len(grid), C), np.nan)
+    for i, (tid, (sec, _)) in enumerate(per_track.items()):
+        if len(sec) == 0:
+            continue
+        j = np.searchsorted(sec, grid, side="right") - 1
+        have = j >= 0
+        G[i, have] = exp_sd[tid][j[have]]
+    import warnings
+    with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        med = np.nanmedian(np.where(sds > 0, sds, np.nan), 0)
-    floor = SD_FLOOR * np.where(np.isfinite(med), med, 1.0)
+        med = np.nanmedian(np.where(G > 0, G, np.nan), 0)              # (len(grid), C)
     out = {}
-    for tid, M in per_track.items():
-        mu, sd = stats[tid]
-        Z = (M - mu) / np.maximum(np.where(np.isfinite(sd), sd, 0.0), floor)
+    for tid, (sec, M) in per_track.items():
+        if len(sec) == 0:
+            out[tid] = np.zeros((0, C))
+            continue
+        floor = SD_FLOOR * med[np.searchsorted(grid, sec)]
+        den = np.fmax(exp_sd[tid], floor)                             # fmax: NaN floor -> own SD
+        with np.errstate(invalid="ignore", divide="ignore"):
+            Z = np.where(den > 0, (M - exp_mu[tid]) / den, np.nan)
         out[tid] = np.clip(np.where(np.isfinite(Z), Z, 0.0), -Z_CLIP, Z_CLIP)
     return out
 
@@ -118,7 +138,7 @@ def recording_table(tracklets: list, fps: float) -> dict:
                                            np.asarray(tr.velocity, float), tr.signals) for tr in ps])
         o = np.argsort(t, kind="stable")
         secs[tid], per[tid], viss[tid] = per_second(t[o], V[o], fps)
-    Z = normalise(per)
+    Z = normalise({k: (secs[k], per[k]) for k in per})
     tids = sorted(per)
     if not tids:
         return {"tid": np.zeros(0, int), "sec": np.zeros(0, int), "X": np.zeros((0, len(CHANNELS))), "vis": np.zeros(0)}
@@ -161,7 +181,7 @@ def build_cache(cfg: dict, stems: list[str]) -> Path:
     from src.tracking.tracklets import filter_visible
 
     settings = {"channels": CHANNELS, "sd_floor": SD_FLOOR, "z_clip": Z_CLIP, "tracklets": cfg["tracklets"],
-                "speed": "over box diagonal"}
+                "speed": "over box diagonal", "normalise": "causal: expanding per student, floor from the past"}
     d = Path(cfg["output_dir"]) / "cache" / "sequence" / f"{tracks_dir(cfg).name}-{settings_hash(settings)}"
     d.mkdir(parents=True, exist_ok=True)
     (d / "settings.json").write_text(json.dumps(settings, indent=1), encoding="utf-8")

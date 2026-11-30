@@ -13,14 +13,20 @@ model per labeler or one model with the labeler as an input; scores become 1-5 r
   R1  ridge per labeler on the per-second inputs averaged over the same `steps` seconds: the same
       information as G1 without its order in time
   G1  a GRU over the `steps` seconds before the entry (scripts/clustering/sequence_inputs.py:
-      19 channels and visibility, normalised per student, causal), one network for all labelers
-      with the labeler as an input, trained on the rating minus the labeler's training mean
-  G2  the base inputs through a linear model, plus a gated correction from the GRU capped at +-0.5
-      ("primary prediction, gated correction", as Fragkiadakis et al.'s fusion): the GRU can only
-      nudge the reference, and starts near zero (gate bias -2, correction layer zero-initialised)
+      19 channels and visibility, normalised per student from the past only), one network for all
+      labelers with the labeler as an input, trained on the rating minus the labeler's mean
+  G2  R0's fitted prediction (the same fold's ridge models, fixed), plus a gated correction from the
+      GRU capped at +-0.5 ("primary prediction, gated correction", as Fragkiadakis et al.'s fusion):
+      it starts exactly at R0 (correction layer zero-initialised, gate bias -2). R0's predictions on
+      the training rows are in-sample (ridge, 36 columns, thousands of rows per labeler).
+  G1s the same GRU on the same sequences with each row's seconds in a fixed random order (added after
+      the first run): G1 - G1s is what the order in time adds, with the model held fixed
+Causality: G1, G1s and R1 use only seconds before the entry, normalised from the past. R0 and G2 use
+experiment 10's 4 s windows centred on the entry, which reach about 2 s past it, and its per-track
+normalisation over the session: they are offline, as the rest of the project.
 GRUs: inputs projected to 32, hidden 64, dropout 0.2, Adam (lr 1e-3, weight decay 1e-4), batch 256,
 early stopping on the within-labeler Spearman of an inner validation set (a fifth of the training
-class sessions), the mean of --seeds seeds. Ridge strengths by the inner cross-validation of
+class sessions, chosen first; the labeler means are fitted on the rest), the mean of --seeds seeds. Ridge strengths by the inner cross-validation of
 training_variants.fit_predict.
 
 Splits:
@@ -30,19 +36,26 @@ Splits:
            For comparability with the literature, and to show what the stricter split costs.
 
 Targets for scoring (training is always on each entry's own rating):
-  own        each entry's rating, per labeler (experiment 11's cut points, QWK and the rest)
+  own        each entry's rating, per labeler (experiment 11's cut points, QWK and the rest). The cut
+             points are fitted per fold: a fold's entries are cut at the shares of each labeler's
+             ratings in the other folds, i.e. that fold's training entries (under the group split
+             this is experiment 11's rule; under the subject split no held-out rating enters).
+             As in experiment 11 the cut ranks the fold's test scores together (a retrospective,
+             batch measure, not a rule fixed before seeing the test scores).
   consensus  the mean of every expert's rating in force at the entry's time on the same student
              (rating tracks from the label archives, as feature_similarity.load_tracks reads them),
              with all experts (like Fragkiadakis et al.'s target) and with the entry's own labeler
-             left out (the fair one); Spearman pooled, within each student and between students
-             (student means); MAE and RMSE of the score against a constant at the consensus mean
+             left out (the fair one); Spearman pooled, within each student-activity, between
+             student-activities (their means) and between persons (a person's mean over all
+             activities); MAE and RMSE of the score against a constant at the consensus mean
 
 Fixed before the run: two primary comparisons on the experts' labels, group split, QWK G1 - R1 (does
 the order in time add to the same inputs?) and G2 - R0 (does the sequence add to the reference?),
 each at 97.5% (Bonferroni for two); bootstrap over class sessions (1,000), paired on the same entries.
-Everything else at 95%, as context: the self-report, the subject split, R0 on the subject split
+Everything else at 95%, as context: G1 - G1s, the self-report, the subject split, R0 on the subject split
 against R0 on the group split, and the consensus scores.
-Written to <out>/temporal/temporal.json.
+Written to <out>/temporal/temporal.json, with every arm's entry scores in
+<out>/temporal/entries_<split>_<track>.csv.gz (for rescoring without retraining).
 """
 
 from __future__ import annotations
@@ -89,8 +102,9 @@ def consensus_both(ent: pd.DataFrame, tracks: dict, self_name: str) -> tuple[dic
 
 
 def consensus_scores(e: pd.DataFrame) -> dict:
-    """e: entry-level pred, cons_all, cons_oth, sess. Spearman pooled / within student / between
-    students against each consensus; MAE and RMSE of the score and of a constant (the consensus mean)."""
+    """e: entry-level pred, cons_all, cons_oth, sess (student-activity), person (group/subject).
+    Spearman pooled / within each student-activity / between student-activities / between persons
+    against each consensus; MAE and RMSE of the score and of a constant (the consensus mean)."""
     from scripts.clustering.training_variants import rank_corr
 
     out = {}
@@ -101,17 +115,22 @@ def consensus_scores(e: pd.DataFrame) -> dict:
         within = [rank_corr(g["pred"], g[col]) for _, g in d.groupby("sess") if len(g) >= 10]
         within = [x for x in within if np.isfinite(x)]
         m = d.groupby("sess")[["pred", col]].mean()
+        mp = d.groupby("person")[["pred", col]].mean()
         y, p = d[col].to_numpy(float), d["pred"].to_numpy(float)
         out[col] = {"entries": int(len(d)), "spearman": rank_corr(p, y),
-                    "spearman_within_student": float(np.mean(within)) if within else np.nan,
-                    "spearman_between_students": rank_corr(m["pred"], m[col]),
+                    "spearman_within_student_activity": float(np.mean(within)) if within else np.nan,
+                    "spearman_between_student_activities": rank_corr(m["pred"], m[col]),
+                    "spearman_between_persons": rank_corr(mp["pred"], mp[col]),
+                    "student_activities": int(len(m)), "persons": int(len(mp)),
                     "mae": float(np.mean(np.abs(p - y))), "rmse": float(np.sqrt(np.mean((p - y) ** 2))),
                     "constant_mae": float(np.mean(np.abs(y.mean() - y))), "constant_rmse": float(y.std())}
     return out
 
 
 # ------------------------------------------------------------------ the sequence models
-def make_net(c_in: int, n_lab: int, n_static: int, gated: bool):
+def make_net(c_in: int, n_lab: int, gated: bool):
+    """G1: GRU -> head. G2 (gated): base (given, R0's prediction minus the labeler mean) + 0.5 *
+    sigmoid(gate) * tanh(head), with the head's last layer at zero, so it starts exactly at base."""
     import torch
     from torch import nn
 
@@ -123,27 +142,27 @@ def make_net(c_in: int, n_lab: int, n_static: int, gated: bool):
             self.head = nn.Sequential(nn.Linear(64 + n_lab, 32), nn.ReLU(), nn.Dropout(0.2), nn.Linear(32, 1))
             self.gated = gated
             if gated:
-                self.base = nn.Linear(n_static + n_lab, 1)
                 self.gate = nn.Sequential(nn.Linear(64 + n_lab, 16), nn.ReLU(), nn.Linear(16, 1))
                 nn.init.constant_(self.gate[-1].bias, -2.0)
                 nn.init.zeros_(self.head[-1].weight)
                 nn.init.zeros_(self.head[-1].bias)
 
-        def forward(self, x, lab, s=None):
+        def forward(self, x, lab, base=None):
             _, h = self.gru(self.proj(x))
             z = torch.cat([h[-1], lab], 1)
             if not self.gated:
                 return self.head(z).squeeze(1)
-            base = self.base(torch.cat([s, lab], 1)).squeeze(1)
             return base + 0.5 * torch.sigmoid(self.gate(z)).squeeze(1) * torch.tanh(self.head(z)).squeeze(1)
 
     return SeqNet()
 
 
-def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, Xs: np.ndarray, y: np.ndarray, train: np.ndarray, test: np.ndarray,
-            gated: bool, seeds: list[int], epochs: int, patience: int, device: str) -> tuple[np.ndarray, dict]:
-    """The mean over seeds of a sequence model's test scores (rating scale); info: epochs used and
-    the inner validation Spearman per seed."""
+def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, y: np.ndarray, train: np.ndarray, test: np.ndarray,
+            base: np.ndarray | None, seeds: list[int], epochs: int, patience: int, device: str) -> tuple[np.ndarray, dict]:
+    """The mean over seeds of a sequence model's test scores (rating scale); info per seed: epochs
+    run, the best epoch and its inner validation Spearman. base: None (G1) or R0's prediction for
+    every train and test row (G2, which then learns a gated correction to it). Per seed the inner
+    validation class sessions are chosen first; the labeler means come from the fitting rows only."""
     import torch
 
     from scripts.clustering.training_variants import entry_scores, within_labeler_spearman
@@ -154,16 +173,8 @@ def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, Xs: np.ndarray, y: np.ndarray, tr
     okl = pd.notna(li)
     L[np.flatnonzero(okl), li[okl].astype(int)] = 1.0
     tr_all = train & np.isfinite(y)
-    lab_mean = pd.Series(y[tr_all]).groupby(r.loc[tr_all, "labeler"].to_numpy()).mean()
-    off = r["labeler"].map(lab_mean).to_numpy(float)
-    yc = (y - off).astype(np.float32)
-    # static inputs (G2): train medians and SDs
-    med = np.nanmedian(Xs[tr_all], 0)
-    med = np.where(np.isfinite(med), med, 0.0)
-    Z = np.where(np.isfinite(Xs), Xs, med)
-    mu, sd = Z[tr_all].mean(0), Z[tr_all].std(0)
-    sd[sd < 1e-9] = 1.0
-    S = ((Z - mu) / sd).astype(np.float32)
+    if base is not None:
+        tr_all &= np.isfinite(base)
     cls = r["cls"].to_numpy()
     tcls = np.unique(cls[tr_all])
     preds, info = [], []
@@ -175,8 +186,13 @@ def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, Xs: np.ndarray, y: np.ndarray, tr
             fm = tr_all & ~np.isin(cls, val_cls)
         else:                                      # too few class sessions to hold one out: no early stopping
             vm, fm = np.zeros(len(r), bool), tr_all
+        lab_mean = pd.Series(y[fm]).groupby(r.loc[fm, "labeler"].to_numpy()).mean()
+        off = r["labeler"].map(lab_mean).fillna(float(np.mean(y[fm]))).to_numpy(float)
+        yc = (y - off).astype(np.float32)
+        B = (np.zeros(len(r), np.float32) if base is None
+             else np.where(np.isfinite(base), base - off, 0.0).astype(np.float32))
         torch.manual_seed(seed)
-        net = make_net(Xseq.shape[2], len(labs), S.shape[1], gated).to(device)
+        net = make_net(Xseq.shape[2], len(labs), base is not None).to(device)
         opt = torch.optim.Adam(net.parameters(), lr=1e-3, weight_decay=1e-4)
         T = lambda a: torch.as_tensor(a, device=device)
         fi = np.flatnonzero(fm)
@@ -188,23 +204,23 @@ def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, Xs: np.ndarray, y: np.ndarray, tr
             with torch.no_grad():
                 for a in range(0, len(idx), 2048):
                     b = idx[a:a + 2048]
-                    out[a:a + len(b)] = net(T(Xseq[b]), T(L[b]), T(S[b])).cpu().numpy()
+                    out[a:a + len(b)] = net(T(Xseq[b]), T(L[b]), T(B[b])).cpu().numpy()
             return out
 
-        best, best_state, bad, used = -np.inf, None, 0, 0
+        best, best_state, best_ep, bad, used = -np.inf, None, 0, 0, 0
         for ep in range(epochs):
             net.train()
             perm = rng.permutation(fi)
             for a in range(0, len(perm), 256):
                 b = perm[a:a + 256]
                 opt.zero_grad()
-                loss = torch.mean((net(T(Xseq[b]), T(L[b]), T(S[b])) - T(yc[b])) ** 2)
+                loss = torch.mean((net(T(Xseq[b]), T(L[b]), T(B[b])) - T(yc[b])) ** 2)
                 loss.backward()
                 opt.step()
-            score = within_labeler_spearman(entry_scores(r, vm, predict(vm))) if vm.any() else float(ep)
+            score = within_labeler_spearman(entry_scores(r, vm, predict(vm) + off[vm])) if vm.any() else float(ep)
             used = ep + 1
             if np.isfinite(score) and score > best + 1e-4:          # without a validation set: the last epoch
-                best, bad = score, 0
+                best, best_ep, bad = score, ep + 1, 0
                 best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
             else:
                 bad += 1
@@ -214,9 +230,21 @@ def fit_seq(r: pd.DataFrame, Xseq: np.ndarray, Xs: np.ndarray, y: np.ndarray, tr
             net.load_state_dict(best_state)
         p = np.full(len(r), np.nan)
         p[test] = predict(test) + off[test]
+        if base is not None:
+            p[test & ~np.isfinite(base)] = np.nan
         preds.append(p)
-        info.append({"seed": seed, "epochs": used, "val_spearman": float(best)})
+        info.append({"seed": seed, "epochs_run": used, "best_epoch": best_ep,
+                     "val_spearman": float(best) if vm.any() else None})
     return np.nanmean(np.stack(preds), 0), {"seeds": info}
+
+
+def fold_entries(r: pd.DataFrame, mask: np.ndarray, pred: np.ndarray, fold: str) -> pd.DataFrame:
+    """Entry scores of one fold's test rows, with `grp` set to the fold: the cut points (cut() in
+    scripts/analysis/imbalance_variants.py) then take each labeler's shares from the other folds'
+    entries, which are this fold's training entries, under either split."""
+    from scripts.clustering.training_variants import entry_scores
+
+    return entry_scores(r, mask, pred).assign(grp=fold)
 
 
 # ------------------------------------------------------------------ the run
@@ -227,7 +255,7 @@ def main() -> None:
     from scripts.clustering.common import SELF, base_columns, base_parser, folds, label_table, load
     from scripts.clustering.feature_similarity import load_tracks
     from scripts.clustering.sequence_inputs import CHANNELS, build_cache, row_sequences
-    from scripts.clustering.training_variants import RIDGE_GRID, entry_scores, evaluate, fit_predict
+    from scripts.clustering.training_variants import RIDGE_GRID, evaluate, fit_predict
 
     warnings.filterwarnings("ignore", message="Mean of empty slice")
     ap = base_parser(__doc__)
@@ -255,12 +283,16 @@ def main() -> None:
     parts = r["session"].str.split("/")
     r["cls"] = parts.str[0] + "/" + parts.str[1]
     r["sess"] = r["cls"] + "/" + r["sid"].astype(str)
+    r["person"] = r["group"].astype(str) + "/" + r["sid"].astype(str)
     cols = base_columns(cfg, r)
     Xs = r[cols].to_numpy(float)
     stems = sorted(r["stem"].unique())
     cdir = build_cache(cfg, stems)
     Xseq, cov = row_sequences(cdir, r, args.steps)
     Xmean = Xseq.mean(1)
+    # G1s: the same sequences with each row's seconds in a fixed random order (order in time removed)
+    order = np.argsort(np.random.default_rng(args.seed + 1).random(Xseq.shape[:2]), axis=1)
+    Xshuf = np.take_along_axis(Xseq, order[:, :, None], axis=1)
     ent = r.drop_duplicates("entry_id")
     c_all, c_oth = consensus_both(ent, load_tracks(cfg, ent), SELF)
     r["cons_all"] = r["entry_id"].map(c_all).astype(float)
@@ -284,21 +316,23 @@ def main() -> None:
         for track in ("experts", "self"):
             in_track = (r["labeler"] != SELF).to_numpy() if track == "experts" else (r["labeler"] == SELF).to_numpy()
             y = to_levels(rating, levels_of(track)).astype(float)
-            preds = {a: [] for a in ("R0", "R1", "G1", "G2")}
+            preds = {a: [] for a in ("R0", "R1", "G1", "G1s", "G2")}
             info = {a: {} for a in preds}
             for name, tr, te in fold_list:
                 trm, tem = tr & in_track, te & in_track
                 if trm.sum() < 50 or tem.sum() == 0:
                     continue
-                for arm, XX in (("R0", Xs), ("R1", Xmean)):
-                    p, ch = fit_predict(r, XX, y, trm, tem, "ridge", True, RIDGE_GRID, rng=rng)
+                # R0 also predicts its own training rows (same fitted models): G2's fixed base
+                p0, ch = fit_predict(r, Xs, y, trm, trm | tem, "ridge", True, RIDGE_GRID, rng=rng)
+                p1, ch1 = fit_predict(r, Xmean, y, trm, tem, "ridge", True, RIDGE_GRID, rng=rng)
+                for arm, p, c in (("R0", np.where(tem, p0, np.nan), ch), ("R1", p1, ch1)):
                     ok = tem & np.isfinite(p)
-                    preds[arm].append(entry_scores(r, ok, p[ok]))
-                    info[arm][name] = ch
-                for arm, gated in (("G1", False), ("G2", True)):
-                    p, inf = fit_seq(r, Xseq, Xs, y, trm, tem, gated, seeds, args.epochs, args.patience, device)
+                    preds[arm].append(fold_entries(r, ok, p[ok], name))
+                    info[arm][name] = c
+                for arm, XX, base in (("G1", Xseq, None), ("G1s", Xshuf, None), ("G2", Xseq, p0)):
+                    p, inf = fit_seq(r, XX, y, trm, tem, base, seeds, args.epochs, args.patience, device)
                     ok = tem & np.isfinite(p)
-                    preds[arm].append(entry_scores(r, ok, p[ok]))
+                    preds[arm].append(fold_entries(r, ok, p[ok], name))
                     info[arm][name] = inf
                 print(f"  {split} / {track} fold {name}: done ({time.monotonic() - t_start:.0f} s)", flush=True)
             if not all(preds.values()):
@@ -308,22 +342,26 @@ def main() -> None:
             n_cls = r.loc[in_track, "cls"].nunique()
             W = (rng.multinomial(n_cls, np.full(n_cls, 1 / n_cls), size=args.boot) if args.boot and n_cls >= 3
                  else np.zeros((0, n_cls)))
-            pairs = PRIMARY + [("G1", "R0"), ("R1", "R0")]
+            pairs = PRIMARY + [("G1", "R0"), ("R1", "R0"), ("G1", "G1s")]
             alpha = (lambda a, b: PRIMARY_ALPHA if (a, b) in PRIMARY and split == "group" and track == "experts"
                      else 0.05)
             ev = evaluate(e_by_arm, track, W, pairs, alpha)
-            emap = r.drop_duplicates("entry_id").set_index("entry_id")[["sess", "cons_all", "cons_oth"]]
+            emap = r.drop_duplicates("entry_id").set_index("entry_id")[["sess", "person", "cons_all", "cons_oth"]]
             ev["consensus"] = {a: consensus_scores(e.join(emap, on="entry_id")) for a, e in e_by_arm.items()}
             ev["fits"] = info
             res["splits"][split][track] = ev
             saved_e[(split, track)] = e_by_arm["R0"]
+            d_out = out / "temporal"
+            d_out.mkdir(parents=True, exist_ok=True)
+            pd.concat([e.assign(arm=a) for a, e in e_by_arm.items()], ignore_index=True).to_csv(
+                d_out / f"entries_{split}_{track}.csv.gz", index=False)
             print(f"\n=== {split} split, {track}: {next(iter(ev['arms'].values()))['entries']} entries")
             for arm, m in ev["arms"].items():
                 cs = ev["consensus"].get(arm, {}).get("cons_oth", {})
                 print(f"  {arm}  QWK {m['qwk']:+.3f}  macro-F1 {m['macro_f1']:.3f}  Spearman {m['spearman']:+.3f} "
                       f"(within labeler {m['spearman_within_labeler']:+.3f})  | vs others' consensus: Spearman "
-                      f"{cs.get('spearman', np.nan):+.3f}, within student {cs.get('spearman_within_student', np.nan):+.3f}, "
-                      f"between {cs.get('spearman_between_students', np.nan):+.3f}")
+                      f"{cs.get('spearman', np.nan):+.3f}, within student-activity {cs.get('spearman_within_student_activity', np.nan):+.3f}, "
+                      f"between persons {cs.get('spearman_between_persons', np.nan):+.3f}")
             for name, d in ev["differences"].items():
                 q = d["qwk"]
                 print(f"  {name:10s} QWK {q['diff']:+.3f} [{q['lo']:+.3f}, {q['hi']:+.3f}] ({q['level']:.2%})")
