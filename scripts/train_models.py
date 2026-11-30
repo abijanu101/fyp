@@ -27,8 +27,9 @@ import numpy as np
 import pandas as pd
 
 from scripts.run_pipeline import features_dir, parse_sets, session_stem, tracks_dir
+from src.core import jsonio
 from src.core.config import use_class_context, config_hash, load_config
-from src.experts.columns import add_class_relative, model_columns
+from src.experts.columns import add_class_relative, model_columns, track_inputs
 from src.core.pipeline import SCENE_PREFIX, VEC_PREFIX
 from src.core.store import load_track
 from src.core.types import SessionKey, Window
@@ -40,6 +41,72 @@ from src.ingestion import aug_tag, hflip_boxes
 from src.labels import label_session, labeler_labels_session, student_labels_session
 from src.spu import GATES, context_probs, logo_splits
 from src.tracking import associate_sids
+
+
+# Session-cameras the dataset does not have, per (group, experiment): how many of its in-scope cameras
+# may be absent (docs/experiments/01_dipser.md §6: group_02/experiment_05 has one front camera).
+KNOWN_ABSENT = {("group_02", "experiment_05"): 2}
+
+
+def data_manifest(cfg: dict) -> dict:
+    """What a training run is built from: the in-scope session-cameras (config `dataset`), those whose
+    ZIP is on disk, and those with a cached window table. `complete` is True when every in-scope
+    recording the dataset has is extracted (only KNOWN_ABSENT may be missing). `digest` identifies
+    the extracted inputs (names and sizes of their window tables)."""
+    import hashlib
+
+    index = DipserIndex.from_config(cfg)
+    d = cfg["dataset"]
+    expected = [SessionKey(g, e, c) for g in d["groups"] for e in d["experiments"] for c in d["cameras"]]
+    on_disk = {session_stem(k) for k in index.sessions()}
+    csvs = window_csvs(cfg)
+    extracted = sorted(p.stem for p in csvs)
+    missing = [k for k in expected if session_stem(k) not in set(extracted)]
+    by_session: dict = {}
+    for k in missing:
+        by_session[(k.group, k.experiment)] = by_session.get((k.group, k.experiment), 0) + 1
+    unexplained = [session_stem(k) for k in missing
+                   if by_session[(k.group, k.experiment)] > KNOWN_ABSENT.get((k.group, k.experiment), 0)]
+    sig = json.dumps([(p.stem, p.stat().st_size) for p in csvs])
+    return {"expected": len(expected), "on_disk": len(on_disk), "extracted": len(extracted),
+            "missing_unexplained": unexplained, "complete": not unexplained, "recordings": extracted,
+            "digest": hashlib.sha256(sig.encode()).hexdigest()}
+
+
+def code_commit() -> str | None:
+    import subprocess
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                              timeout=10).stdout.strip() or None
+    except Exception:
+        return None
+
+
+def package_versions() -> dict:
+    """Versions of the packages a run's numbers depend on (None where not installed)."""
+    from importlib.metadata import PackageNotFoundError, version
+    out = {}
+    for name in ("numpy", "pandas", "scikit-learn", "scipy", "torch", "ultralytics", "boxmot", "opencv-python"):
+        try:
+            out[name] = version(name)
+        except PackageNotFoundError:
+            out[name] = None
+    return out
+
+
+def run_identity(cfg: dict, partial: bool) -> tuple[str, dict]:
+    """(run id, provenance). A complete run is named by its config hash, as before. A run on part of
+    the data must be asked for (--partial) and gets its own name, so it never overwrites the full
+    run's results, predictions or model."""
+    h, m = config_hash(cfg), data_manifest(cfg)
+    if not m["complete"] and not partial:
+        raise SystemExit(f"{len(m['missing_unexplained'])} in-scope recordings have no window table "
+                         f"(e.g. {m['missing_unexplained'][:3]}); {m['extracted']} of {m['expected']} extracted. "
+                         f"Extract them, or pass --partial to train on what is there under a separate run id.")
+    rid = h if m["complete"] else f"{h[:16]}-partial-{m['digest'][:8]}"
+    return rid, {"run_id": rid, "config_hash": h, "partial": not m["complete"], "code_commit": code_commit(),
+                 "packages": package_versions(),
+                 "manifest": m}
 
 
 def window_csvs(cfg: dict) -> list[Path]:
@@ -303,8 +370,7 @@ def grid_rows(cfg: dict, df: pd.DataFrame, row_cols: list[str]) -> tuple[np.ndar
         t = pd.read_csv(features_dir(cfg) / f"{sdf['stem'].iloc[0]}.tracks.csv")
         if t.empty:
             continue
-        if cfg["engagement"].get("class_relative"):
-            t = add_class_relative(t, "window")
+        t = track_inputs(t, row_cols, "window")                           # as Pipeline.predict
         t["window"] = sdf.index.to_numpy()[t["window"].to_numpy(int)]      # local -> global row of df
         X, _, w = late_rows(df, t, context=False, cols=row_cols)
         Xs.append(X)
@@ -358,12 +424,12 @@ def heldout_curves(cfg: dict, df: pd.DataFrame, rows: pd.DataFrame | None = None
             "grid_window": wgrid, "grid_tid": tgrid, "grid_curves": grid}
 
 
-def main_per_labeler(cfg: dict) -> None:
+def main_per_labeler(cfg: dict, partial: bool = False) -> None:
     from src.evaluation import rating_metrics
     from src.experts import PerLabelerModel, train_keep_mask
     from src.labels.interp import majority_rating, rating_levels, to_rating
 
-    h, classes, mcfg = config_hash(cfg), cfg["classes"], cfg["mixture"]
+    (h, prov), classes, mcfg = run_identity(cfg, partial), cfg["classes"], cfg["mixture"]
     tau_att, res = float(cfg["labels"]["tau_att"]), float(cfg["output"]["majority_resolution"])
     levels = rating_levels(cfg["labels"].get("collapse"))           # 1-5, or e.g. 1, 3, 5 (LOW / MID / HIGH)
     df = with_augmented(cfg, load_table(cfg))
@@ -455,7 +521,7 @@ def main_per_labeler(cfg: dict) -> None:
 
     entries = rows[~aug_r].drop_duplicates("entry_id")
     results = {
-        "config_hash": h, "config": cfg, "mode": "per_labeler", "labelers": cfg["engagement"]["labelers"],
+        **prov, "config": cfg, "mode": "per_labeler", "labelers": cfg["engagement"]["labelers"],
         "data": {"n_entry_rows": int((~aug_r).sum()), "n_entries": int(len(entries)),
                  "entries_by_labeler": entries["labeler"].value_counts().to_dict(),
                  "augmented_rows_for_training": int(aug_r.sum()),
@@ -471,7 +537,7 @@ def main_per_labeler(cfg: dict) -> None:
     }
     out = Path(cfg["output_dir"])
     (out / "results").mkdir(parents=True, exist_ok=True)
-    (out / "results" / f"{h}.json").write_text(json.dumps(results, indent=2, default=float), encoding="utf-8")
+    (out / "results" / f"{h}.json").write_text(jsonio.dumps(results, indent=2), encoding="utf-8")
     (out / "predictions").mkdir(parents=True, exist_ok=True)
     pd.concat(saved, ignore_index=True).to_csv(out / "predictions" / f"{h}.csv.gz", index=False)
 
@@ -480,7 +546,8 @@ def main_per_labeler(cfg: dict) -> None:
     model = PerLabelerModel.fit(per_labeler_factory(cfg, row_cols, mcfg["expert_scope"]), X[keep], target[keep],
                                 exp_r[keep], labeler[keep], pooled=is_pooled(cfg))
     (out / "models").mkdir(parents=True, exist_ok=True)
-    joblib.dump({"config_hash": h, "kind": "per_labeler", "gate": gate, "gate_cols": gate_cols,
+    joblib.dump({"config_hash": prov["config_hash"], "run_id": h, "kind": "per_labeler", "gate": gate,
+                 "gate_cols": gate_cols, "classes": list(classes),
                  "model": model, "row_cols": row_cols, "tau_att": tau_att},
                 out / "models" / f"{h}.joblib")
 
@@ -538,11 +605,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/deliverable3.json")
     ap.add_argument("--set", nargs="*", default=[])
+    ap.add_argument("--partial", action="store_true",
+                    help="train on the extracted part of the scope, under a separate run id")
     args = ap.parse_args()
     cfg = load_config(args.config, parse_sets(args.set))
     if cfg["engagement"].get("labelers") in LABEL_CENTRED:
-        return main_per_labeler(cfg)
-    h, classes, mcfg = config_hash(cfg), cfg["classes"], cfg["mixture"]
+        return main_per_labeler(cfg, args.partial)
+    (h, prov), classes, mcfg = run_identity(cfg, args.partial), cfg["classes"], cfg["mixture"]
     tau = decision_threshold(cfg["engagement"]["aggregate"], mcfg["tau"], cfg["labels"]["tau_share"])
 
     df = with_augmented(cfg, load_table(cfg))        # + augmented copies (training only), if configured
@@ -590,7 +659,7 @@ def main() -> None:
     row_labeled = np.isfinite(rows.y) & row_orig
     lab = labeled & orig                                  # data summary: original footage only
     results = {
-        "config_hash": h,
+        **prov,
         "config": cfg,
         "data": {"n_sessions": int(df.loc[orig, "session"].nunique()), "n_windows": int(orig.sum()),
                  "label_coverage": float(labeled[orig].mean()),
@@ -609,7 +678,7 @@ def main() -> None:
     }
     out = Path(cfg["output_dir"])
     (out / "results").mkdir(parents=True, exist_ok=True)
-    (out / "results" / f"{h}.json").write_text(json.dumps(results, indent=2, default=float), encoding="utf-8")
+    (out / "results" / f"{h}.json").write_text(jsonio.dumps(results, indent=2), encoding="utf-8")
 
     # Final models on all groups, for inference.
     gate = GATES.build(cfg["gate"]["name"], classes=classes, seed=cfg["seed"],
@@ -617,7 +686,8 @@ def main() -> None:
     mix, fill = fit_engagement(cfg["engagement"], mixture_factory(cfg, rows, None, mcfg["expert_scope"], mcfg["mode"]), rows,
                          np.arange(len(df)))
     (out / "models").mkdir(parents=True, exist_ok=True)
-    joblib.dump({"config_hash": h, "gate": gate, "mixture": mix, "gate_cols": gate_cols,
+    joblib.dump({"config_hash": prov["config_hash"], "run_id": h, "gate": gate, "mixture": mix, "gate_cols": gate_cols,
+                 "classes": list(classes),
                  "aggregate": cfg["engagement"]["aggregate"], "row_cols": rows.cols, "fill": fill, "tau": tau},
                 out / "models" / f"{h}.joblib")
 

@@ -84,7 +84,13 @@ their spread is mostly noise.
   the other groups' labels: no held-out label is used (tested on synthetic data: changing the held-out labels leaves every
   mapped class the same). Fitting the cut points on the other groups' predictions instead would leak, since
   their models were trained on this group's labels. Within a labeler the order is kept, so ranking
-  cannot change;
+  cannot change.
+  This is a **retrospective, batch** measure: the cut ranks all of a held-out group's scores
+  together, so one entry's class can change when other test entries are added. It measures how
+  well the scores order the entries at the labeler's own rates, not a rule a deployed model could
+  apply to one new entry. A deployable rule would fix the thresholds on training or calibration
+  scores before seeing the test scores; that protocol has not been run and would be reported
+  separately;
 - **random with the same shares:** ratings drawn at random with the labeler's shares (the mean of 20
   draws), the reference the cut points must beat: matching the shares alone is not skill.
 

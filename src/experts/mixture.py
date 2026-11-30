@@ -38,7 +38,10 @@ class ExpertMixture:
         return self
 
     def expert_probs(self, X: np.ndarray) -> np.ndarray:
-        """(n, K) matrix of every expert's P(engaged)."""
+        """(n, K) matrix of every expert's P(engaged). A shared expert is evaluated once."""
+        if self.scope == "shared":
+            p = self.experts[self.classes[0]].predict_proba(X)
+            return np.repeat(np.asarray(p)[:, None], len(self.classes), axis=1)
         return np.column_stack([self.experts[c].predict_proba(X) for c in self.classes])
 
     def predict_proba(self, X: np.ndarray, g: np.ndarray) -> np.ndarray:

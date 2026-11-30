@@ -93,7 +93,15 @@ class Tracklet:
                         {k: v[idx] for k, v in self.signals.items()})
 
     def slice(self, t0: float, t1: float) -> "Tracklet":
-        return self.take((self.t >= t0) & (self.t < t1))
+        """Observations with t0 <= t < t1. Timestamps are normally ascending: then two binary
+        searches instead of a scan of the whole track per window (checked once per tracklet)."""
+        ok = self.__dict__.get("_ascending")
+        if ok is None:
+            ok = self.__dict__["_ascending"] = bool(len(self.t) < 2 or np.all(np.diff(self.t) >= 0))
+        if not ok:
+            return self.take((self.t >= t0) & (self.t < t1))
+        a, b = np.searchsorted(self.t, [t0, t1], side="left")
+        return self.take(slice(int(a), int(b)))
 
     @property
     def centers(self) -> np.ndarray:

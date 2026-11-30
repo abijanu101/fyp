@@ -30,4 +30,4 @@ for k, v in parse_sets(['output_dir="tmp/e2e6_pl"', 'engagement.labelers="per_la
     d[last] = v
 tm.features_dir = lambda cfg: Path("outputs/cache/e2e6/features/9a18772f0052")
 tm.tracks_dir = lambda cfg: Path("outputs/cache/e2e6/tracks/300d595df270")
-tm.main_per_labeler(cfg)
+tm.main_per_labeler(cfg, partial=True)               # six sessions: a partial run by design

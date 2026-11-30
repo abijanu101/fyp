@@ -405,18 +405,30 @@ class TrackStandardiser:
 
 # ------------------------------------------------------------------ label rows and candidates
 def _rows_cache_key(cfg: dict) -> str:
-    """What the label rows depend on: the whole resolved config, and the names, sizes and times of
-    the cached feature tables and of the label archives in scope (any change rebuilds them)."""
+    """What the label rows depend on: the whole resolved config; the names, sizes and times of the
+    cached feature tables, the label archives and the track files in scope; and the content of the
+    manual camera-to-student boxes (which decide which student a track's rows belong to). Any change
+    rebuilds them."""
+    import hashlib
+
+    from scripts.run_pipeline import session_stem, tracks_dir
     from src.datasets import DipserIndex
 
     # the window tables, not the rating-window tables (<stem>.labelwin.csv): label_rows writes those
     # itself, so counting them would make the first build invalidate its own cache
     files = sorted(f for f in features_dir(cfg).glob("*.csv") if ".labelwin" not in f.name)
     index = DipserIndex.from_config(cfg)
+    boxes = set()
     for k in index.sessions():
         files += sorted(index.subject_zips(k).values())
-    sig = [(f.name, f.stat().st_size, int(f.stat().st_mtime)) for f in files]
-    return config_hash({"config": cfg, "files": sig})[:16]
+        t = tracks_dir(cfg) / f"{session_stem(k)}.npz"
+        if t.exists():
+            files.append(t)
+        boxes.add(index.annotations_dir / k.group / f"{k.experiment}.json")
+    sig = [(f.name, f.stat().st_size, f.stat().st_mtime_ns) for f in files]
+    box_sig = [(str(b.relative_to(index.annotations_dir)), hashlib.sha256(b.read_bytes()).hexdigest())
+               for b in sorted(boxes) if b.is_file()]
+    return config_hash({"config": cfg, "files": sig, "boxes": box_sig})[:16]
 
 
 def rows_key(cfg: dict) -> str:

@@ -189,7 +189,7 @@ class TestConfigAndWiring(unittest.TestCase):
     def test_graph_has_no_identity_fields(self):
         rec = build_graph([Window(0, 8)], np.array([[0.2, 0.8]]), ["01", "02"], np.array([0.7]),
                           np.array([12]), tau=0.5)[0]
-        self.assertEqual(set(rec), {"t_start", "t_end", "predicted_context", "layout_family", "engaged",
+        self.assertEqual(set(rec), {"t_start", "t_end", "predicted_context", "layout_family", "engaged", "observed",
                                     "engagement_prob", "n_visible_tracks"})
         self.assertEqual(rec["predicted_context"]["label"], "02")
 

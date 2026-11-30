@@ -31,6 +31,6 @@ dependencies:
     # CV
     - opencv-python
     - fvcore
-    - boxmot
+    - boxmot==26.0.0     # the tracker calls a private BoxMOT API (src/tracking/tracker.py), checked against 26.0.0
     - ultralytics>=8.4.58
     - seaborn            # YOLOv7 (lib/yolov7, SCB behaviour models) imports it at load time

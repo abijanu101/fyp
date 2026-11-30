@@ -64,5 +64,18 @@ will likely change once 09 shows what new information buys.
 Status as of 18 November 2026. Augmentation is covered in 06 §2.3 (one copy changes nothing; heavier augmentation not pursued). From experiment 06 on, each document has its frozen config next to it
 (`NN_name.json`): run its commands with `--config docs/experiments/NN_name.json`.
 
+**Limits shared by every experiment** (stated after the audit of 1 December 2026):
+- **The front end was tuned on the same recordings.** The detector threshold and tracker settings
+  (experiments 02–03) were searched on all 52 recordings, including the manual boxes of groups that
+  are later held out. The group-held-out results therefore describe rating models on a front end
+  tuned on these classrooms, not a fully end-to-end result on a new classroom. That would need the
+  front end tuned inside each outer fold, or on a separate calibration set. The tracking scores
+  also rest on static manual boxes, not frame-by-frame annotation.
+- **Cut points per labeler are retrospective** (experiment 11 §4): they rank a held-out group's
+  scores together.
+- **The per-entry metrics do not score the exported graph.** The graph averages students per
+  labeler, then takes the median over labelers; `scripts/analysis/curve_score.py` scores that curve
+  against a classroom-level reference built the same way. Not yet run on the full data.
+
 Conventions: every number states the configuration or command that produced it; anything not
 yet verified on data says so.

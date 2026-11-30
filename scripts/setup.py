@@ -92,14 +92,25 @@ def reid(check: bool) -> bool:
     return have(REID)
 
 
+def scb_ok(dest: Path) -> bool:
+    """Present and with the expected SHA-256 (src/bfmu/yolov7.KNOWN_SHA256)."""
+    from src.bfmu.yolov7 import KNOWN_SHA256, sha256
+    if not have(dest):
+        return False
+    if sha256(dest) != KNOWN_SHA256[SCB_FILE]:
+        print(f"  {dest} has an unexpected SHA-256: delete it and run setup again")
+        return False
+    return True
+
+
 def scb(check: bool) -> bool:
     dest = SCB_DIR / SCB_FILE
     if have(dest) or check:
-        return have(dest)
+        return scb_ok(dest)
     print(f"  downloading {SCB_FILE} from {SCB_REPO}")
     from huggingface_hub import hf_hub_download
     hf_hub_download(repo_id=SCB_REPO, repo_type="dataset", filename=SCB_FILE, local_dir=str(SCB_DIR))
-    return have(dest)
+    return scb_ok(dest)
 
 
 def yolov7(check: bool) -> bool:

@@ -486,7 +486,8 @@ def model_rows(results_dir: Path, hashes: dict[str, str]) -> dict:
         found = sorted(results_dir.glob(f"{h}*.json"))
         if not found:
             continue
-        r = json.loads(found[0].read_text(encoding="utf-8"))
+        from src.core import jsonio
+        r = jsonio.loads(found[0].read_text(encoding="utf-8"))
         for track in ("experts", "self"):
             for key, label in ((f"{track}/configured/classified/own_labeler", "held-out"),
                                (f"{track}/configured/train/own_labeler", "training")):

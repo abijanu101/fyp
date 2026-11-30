@@ -17,11 +17,20 @@
 #
 # Logs: outputs/experiments/09_vfoa/logs/<arm>.log; arm -> hash lines appended to logs/arms.log (the original run's index: outputs/experiments/09_vfoa/arms.log)
 set -u
-P=                                         # Git Bash mounts C: at /c, WSL bash (PowerShell's `bash`) at /mnt/c
-for p in /c/Users/abi/miniconda3/envs/fyp-local/python.exe /mnt/c/Users/abi/miniconda3/envs/fyp-local/python.exe; do
-  [ -x "$p" ] && { P=$p; break; }
-done
-[ -n "$P" ] || { echo "fyp-local python.exe not found under /c or /mnt/c"; exit 1; }
+# Python: $PYTHON if set; else the active conda env's; else abi's fyp-local env (Git Bash mounts C:
+# at /c, WSL bash at /mnt/c); else `python` on PATH.
+P=${PYTHON:-}
+if [ -z "$P" ] && [ -n "${CONDA_PREFIX:-}" ]; then
+  for p in "$CONDA_PREFIX/python.exe" "$CONDA_PREFIX/bin/python"; do [ -x "$p" ] && { P=$p; break; }; done
+fi
+if [ -z "$P" ]; then
+  for p in /c/Users/abi/miniconda3/envs/fyp-local/python.exe /mnt/c/Users/abi/miniconda3/envs/fyp-local/python.exe; do
+    [ -x "$p" ] && { P=$p; break; }
+  done
+fi
+[ -n "$P" ] || P=$(command -v python || true)
+[ -n "$P" ] || { echo "no Python found: set PYTHON=/path/to/python"; exit 1; }
+echo "python: $P"
 CFG=docs/experiments/09_vfoa.json          # 1-5 scale, class context off, 4 augmented copies
 OUT=outputs/experiments/09_vfoa/logs
 PHASE=${1:-all}

@@ -142,8 +142,8 @@ as far as it is known*. The comparison is approximate where the protocol is not 
 
 | # | Work | Input | Target | Split | Reported | Trivial constant on that metric | Verdict |
 |---|---|---|---|---|---|---|---|
-| 3.1 | Marquez-Carpintero, Viejo, Cazorla, *IEEE Access* 2025 | desk camera, activities 8–9 | majority vote, 6 labelers | few-shot, same vs other students | weighted accuracy **0.116** across students (0.413 same student) | 0.622 accuracy (0.20 if balanced) | below the constant |
-| 3.2 | Liu et al., *ISET* 2025 | face video + wearables | "attention", unknown | unknown | RMSE **0.87**, within ±1 76.3% | RMSE 0.64–0.80, within ±1 0.97–0.99 on any vote target; 0.82–0.89 / 0.93–0.96 on individual ratings | below the constant |
+| 3.1 | Marquez-Carpintero, Viejo, Cazorla, *IEEE Access* 2025 | desk camera, activities 8–9 | majority vote, 6 labelers | few-shot, intra- and inter-subject, 8 and 16 shots (Table 6) | weighted accuracy **0.116** to 0.413 across Table 6's settings; which setting each belongs to is not confirmed (§3.1) | 0.622 accuracy (0.20 if balanced) | unclear; below the constant if "weighted accuracy" is plain accuracy |
+| 3.2 | Liu et al., *ISET* 2025 | face video + wearables | "attention", unknown | unknown | RMSE **0.87**, within ±1 76.3% | RMSE 0.64–0.80, within ±1 0.97–0.99 on any vote target; 0.82–0.89 / 0.93–0.96 on individual ratings | indeterminate (target, scale and split unknown) |
 | 3.3 | Fragkiadakis et al., arXiv 2026 | desk-camera frames (CLIP) + smartwatch | mean of experts | by subject 39/9/9 | MAE **0.283**, RMSE 0.363 | MAE 0.312, RMSE 0.393 (their train mean) | 9% better |
 | 3.4 | GitHub `shgfyyy-7029/classroom-engagement-recognition` | DIPSER's face-mesh and pose features | binary majority, ties and mixed windows dropped | by subject 38/8/11 | not-engaged F1 **0.524**, AUC 0.786 | F1 0 (always engaged) / ~0.35 (always not engaged); AUC 0.5 | clearly better, on a filtered target |
 | 3.5 | Arranz-Romero et al., *Applied Sciences* 2026 | emotion + attention index | correlation with an engagement criterion | by subject | r = 0.166 | r = 0 | not a prediction benchmark |
@@ -153,7 +153,7 @@ al. (WACV 2026), Petković et al. (VISAPP 2026), Babanne et al. (I2ITCON 2026), 
 2025), an ICEMCSI 2026 paper. Semantic Scholar lists 9 citing works and Google Scholar 15; the
 remaining few could not be enumerated, so a result may have been missed.
 
-### 3.1 IEEE Access 2025: multimodal language models (the dataset authors). Below the constant.
+### 3.1 IEEE Access 2025: multimodal language models (the dataset authors). Unclear; probably below the constant.
 
 *Enhancing Engineering and STEM Education With Vision and Multimodal Large Language Models.*
 DOI 10.1109/ACCESS.2025.3584025. Read in full during the first literature search (a second fetch
@@ -178,17 +178,29 @@ for details was refused by the publisher, so prompt formats below are as first s
   weighted F1 0.414–0.610, MAE 0.53–0.86. The self-report agrees best (F1 0.610), the worst expert
   at 0.414. The authors call it "around 0.6". Each labeler is part of the majority it is compared
   with, which flatters these numbers.
-- **Results** (attention, "weighted accuracy"): 8-shot same student 0.413; 16-shot same student
-  0.386; **16-shot other students 0.116**; best zero-shot 0.301; CNN 0.325 (split unclear).
-  Smartwatch data gave no consistent gain.
+- **Results** (attention, "weighted accuracy"): as first summarised, 8-shot same student 0.413;
+  16-shot same student 0.386; **16-shot other students 0.116**; best zero-shot 0.301; CNN 0.325
+  (split unclear). Smartwatch data gave no consistent gain.
+- **Which setting each number belongs to is not confirmed** (re-checked 1 December 2026 against the
+  PDF; Table 6's cells could not be extracted, only its caption and the surrounding text):
+  - Table 6 reports few-shot results in "intra-subject" and "inter-subject" configurations with 8
+    and 16 shots.
+  - The paper's own wording does not map these onto same versus other students cleanly: it
+    describes its inter-subject strategy as keeping the same subject throughout, and says the best
+    attention result uses up to eight examples per class from the same subject and experiment while
+    calling those results inter-subject.
+  - An external audit reads 0.116 as 16-shot inter-subject over all experiments and 0.413 as 8-shot
+    intra-subject for scenarios 08 and 09. That is not confirmed here either; the paper states that
+    its VLM and MLLM analyses use images from scenarios 8 and 9.
+  - So "0.116 across students" above is our reading, not an established fact.
 - **Against the floor:** "weighted accuracy" is not defined. If it is support-weighted recall it
   equals plain accuracy, where the constant scores 0.62; if it is balanced accuracy, chance is
-  0.20. Either way the honest cross-student number (0.116) is below a constant, and even the
-  same-student number (which uses labelled examples of the test student) is below 0.62 if the
-  metric is plain accuracy. Note also that a constant's weighted F1 (0.48) is above the worst
+  0.20. The lower number (0.116) is below a constant either way. The higher one (0.413) is below
+  0.62 if the metric is plain accuracy and above chance if it is balanced accuracy, so the verdict
+  depends on a definition the paper does not give. Note also that a constant's weighted F1 (0.48) is above the worst
   labeler's agreement (0.414): weighted F1 against a majority rewards the dominant class.
 
-### 3.2 Liu et al., ISET 2025: face and wearables. Below the constant.
+### 3.2 Liu et al., ISET 2025: face and wearables. Indeterminate.
 
 *Individual student attention detection in face-to-face classrooms* (index:
 <https://scholars.hkmu.edu.hk/en/publications/individual-student-attention-detection-in-face-to-face-classrooms/>).
@@ -199,9 +211,10 @@ Only the abstract was readable (paywalled).
 - **Results:** RMSE 0.87, one-off (within ±1) accuracy 76.3%.
 - **Against the floor:** on any consensus target the constant 3 has RMSE 0.64–0.80 and is within
   one point 97–99% of the time; even on individual labelers' ratings it reaches RMSE 0.82–0.89 and
-  within ±1 93–96%. Unless the target is something else entirely (a different scale or a
-  continuous index), the model is worse than the constant on both of its metrics. Not comparable
-  until the protocol is known.
+  within ±1 93–96%. Their RMSE of 0.87 is worse than the constant on consensus targets but inside
+  its range on individual ratings (0.82–0.89); their within ±1 (76.3%) is below the constant on every
+  target we can compute. Their target, scale, cohort and split are unknown, so the comparison is
+  indeterminate: it would take the constant evaluated on their exact target and split.
 
 ### 3.3 Fragkiadakis et al., arXiv 2026: fairness-aware attention regression. 9% better than the mean.
 
@@ -374,6 +387,7 @@ and an explicit note that per-student desk-camera numbers measure a different, e
 ## Not verified
 
 The full text of Liu et al. (paywalled) and of IPA 2.0 (access refused); details of the IEEE Access
-prompts on a second reading (publisher refused the fetch); about six works that Google Scholar counts
+prompts on a second reading (publisher refused the fetch), and which Table 6 setting each of its
+numbers belongs to (the table's cells could not be extracted from the PDF); about six works that Google Scholar counts
 as citing DIPSER but Semantic Scholar does not list. In §3.4, three result files (3-class,
 regression, smartwatch fusion) were summarised from the README, not read.

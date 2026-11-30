@@ -36,8 +36,9 @@ contributor's guide ([`docs/guide/`](docs/guide/README.md)).
 | `data/SCB-ST-Dataset4/SCB5-Handrise-Read-write-2024-9-17/exp/weights/best.pt` | SCB behaviour model (`bfmu` `scb`): hand raising, reading, writing | Hugging Face dataset `wintonYF/SCB-Dataset`, this one checkpoint only |
 | `lib/yolov7/` | WongKinYiu/yolov7 at `a207844`: the model code the SCB checkpoint needs to load | git clone |
 
-SCB checkpoints are third-party pickles; `src/bfmu/yolov7.py` loads them with torch's weights-only
-unpickler restricted to an allowlist of model classes, and refuses anything else. The whole SCB
+SCB checkpoints are third-party pickles; `src/bfmu/yolov7.py` checks the supported checkpoint's
+SHA-256, then loads it with torch's weights-only unpickler restricted to an exact list of the
+classes it uses, and refuses anything else (any other checkpoint needs `allow_unverified=True`). The whole SCB
 dataset (large; other behaviour checkpoints) is `python scripts/downloading/scb.py`; the pipeline
 does not need it.
 
@@ -145,7 +146,8 @@ python scripts/data_visualization/player.py data/DIPSER/DIPSEER                 
 | `cache/tracks/<hash>/` | frame pass per session: raw tracklets, pixel signals, scene features | detector, tracker, ingestion, scene, pixel-level BFMU |
 | `cache/features/<hash>/` | per session: window rows (Vec + scene, `<session>.csv`) and per-student rows (`<session>.tracks.csv`) | the above + tracklets, BFMU, CFMU, window, aggregation |
 | `cache/detections/` | detections at a low confidence floor and ReID embeddings, for tracker tuning | detector |
-| `results/<hash>.json`, `models/<hash>.joblib` | evaluation and trained models | full config |
+| `results/<run id>.json`, `models/<run id>.joblib`, `predictions/<run id>.csv.gz` | evaluation and trained models | the run id: the full config's hash for a run on every in-scope recording; `<hash>-partial-<inputs>` for a run on part of them (`train_models --partial`, which a partial run must ask for) |
+| `results/curve_<run id>.json` | the exported classroom curve scored against a classroom-level reference (`python -m scripts.analysis.curve_score`) | as above |
 | `plots/<hash>/` | held-out engagement curves (`plot_results`) | full config |
 | `tuning/` | search results with ready-to-paste config patches; detector-threshold scan | — |
 
@@ -154,3 +156,7 @@ runtime. With `--reuse` (development) it skips finished sessions and loads cache
 and tracking then re-run only when their settings change, and window, threshold and BFMU changes
 take seconds. Tuning scripts always use their caches. Every result carries the SHA-256 of the full
 resolved config (excluding `output_dir`, `tuning` and `benchmark`); results from different hashes are never compared.
+Every training result also records its data manifest (in-scope, on-disk and extracted recordings,
+a digest of the extracted inputs), the code commit and the package versions. `train_models` stops if
+in-scope recordings are not extracted, unless `--partial` is passed; the only recordings allowed to
+be absent are the two cameras DIPSER does not have (group 02, experiment 05).

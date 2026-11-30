@@ -48,13 +48,16 @@ def label_window_features(vec: list[dict], track_rows: list[dict], scene: list[d
 
 def join_entries(entries: pd.DataFrame, feats: pd.DataFrame, tid_to_sid: dict[int, str]) -> pd.DataFrame:
     """One training row per (entry, linked track of the rated student visible in the entry's window).
-    Entries whose student has no linked visible track in that window are dropped."""
+    Entries whose student has no linked visible track in that window are dropped. Entries are matched
+    to window centres rounded to 1 ms (centres survive a CSV round trip); two centres < 0.5 ms apart
+    share a key, so the feature table keeps one row per (key, track) and no entry is joined twice."""
     if feats.empty or entries.empty:
         return pd.DataFrame()
     f = feats.copy()
     f["sid"] = f["tid"].map(lambda t: tid_to_sid.get(int(t)))
     f = f.dropna(subset=["sid"])
     f["_key"] = f["t_centre"].astype(float).round(3)         # centres survive a CSV round trip
+    f = f.drop_duplicates(["_key", "tid"])
     e = entries.assign(_key=entries["t"].astype(float).round(3))
     return e.merge(f.drop(columns="t_centre"), on=["_key", "sid"], how="inner").drop(columns="_key")
 

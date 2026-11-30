@@ -24,6 +24,18 @@ YAW, HEIGHT = TRACK_PREFIX + "hp.yaw.mean", TRACK_PREFIX + "hp.head_height.mean"
 REL_COLUMNS = ("rel.hp.yaw_dev", "rel.hp.yaw_absdev", "rel.hp.height_dev", "rel.hp.same_dir")
 
 
+def track_inputs(tracks: pd.DataFrame, row_cols: list[str], by: str = "window") -> pd.DataFrame:
+    """The per-track table a trained model scores, prepared the same way in held-out evaluation
+    (train_models.grid_rows) and inference (Pipeline.predict): the rel.hp.* columns are added when
+    the model's columns use them. Raises if a derived rel.* column the model needs is still missing,
+    instead of letting it become NaN and be imputed without notice."""
+    out = add_class_relative(tracks, by) if any(c.startswith(REL_PREFIX) for c in row_cols) else tracks
+    missing = [c for c in row_cols if c.startswith(REL_PREFIX) and c not in out.columns]
+    if missing:
+        raise ValueError(f"model needs derived columns the track table lacks: {missing}")
+    return out
+
+
 def add_class_relative(rows: pd.DataFrame, by: str) -> pd.DataFrame:
     """rows: one row per (window, visible student) with the trk.hp.* columns; `by` names the window
     column ("t_centre" for label windows, "window" for the regular grid). Adds, per row:
