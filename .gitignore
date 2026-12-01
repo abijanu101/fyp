@@ -215,3 +215,9 @@ cython_debug/
 
 #vscode
 .vscode/
+
+# frag pipeline (frag/README.md): crops, CLIP features, per-run predictions and logs are large and regenerable
+outputs/frag/data/
+outputs/frag/logs/
+outputs/frag/results/*/predictions/
+outputs/frag/results/*/seed_ensemble_test_predictions.csv

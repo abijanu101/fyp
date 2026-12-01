@@ -82,7 +82,13 @@ src/
 configs/deliverable3.json   every tunable value; stages are picked by registry name
 scripts/                    entry points (below); scripts/data_visualization/ holds dataset inspection tools
 tests/                      unit tests (stdlib unittest, no GPU needed)
+frag/                       separate pipeline: the cfragiadakis/Thesis visual GRU on our seat crops (frag/README.md)
 ```
+
+`frag/` is independent of `src/`: it crops each annotated student out of the classroom cameras and
+runs the visual GRU of [cfragiadakis/Thesis](https://github.com/cfragiadakis/Thesis) on the crops.
+One command sets it up and runs it: `powershell -ExecutionPolicy Bypass -File frag\run_frag.ps1`
+(see [`frag/README.md`](frag/README.md)).
 
 Swap a stage by registering a class in its package and naming it in the config. Stages exchange
 only the dataclasses in `src/core/types.py`.
