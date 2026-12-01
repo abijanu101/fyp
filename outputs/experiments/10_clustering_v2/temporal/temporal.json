@@ -176,17 +176,17 @@
       }
      },
      "G2": {
-      "qwk": 0.10594064893997734,
-      "macro_f1": 0.28727449912911207,
-      "balanced_acc": 0.288127746928669,
+      "qwk": 0.10399726798048659,
+      "macro_f1": 0.28509564811089433,
+      "balanced_acc": 0.28593182865281436,
       "recall": {
-       "2": 0.4463390170511535,
-       "3": 0.44197933659597605,
-       "4": 0.17782426778242677,
-       "5": 0.08636836628511967
+       "2": 0.44399866265463056,
+       "3": 0.4399129961935835,
+       "4": 0.17656903765690377,
+       "5": 0.08324661810613944
       },
-      "mae": 0.7783354245085738,
-      "macro_mae": 1.1084863631933968,
+      "mae": 0.780566011431758,
+      "macro_mae": 1.1106680754816696,
       "within_1": 0.8556159672847251,
       "pred_shares": {
        "2": 0.4089874064779962,
@@ -194,16 +194,16 @@
        "4": 0.12440169152841675,
        "5": 0.04568056136437567
       },
-      "class_spearman": 0.09540769941597922,
-      "spearman": 0.06567059433938352,
-      "spearman_within_labeler": 0.041860430736960955,
+      "class_spearman": 0.09277437647755374,
+      "spearman": 0.05819143501287753,
+      "spearman_within_labeler": 0.03600996710439323,
       "entries": 21519,
       "per_labeler_qwk": {
-       "labeler_01": 0.10569119478768185,
-       "labeler_02": 0.2838833135100748,
-       "labeler_04": 0.031106020109456622,
-       "labeler_03": 0.09369811450988297,
-       "labeler_05": -0.16311037405564766
+       "labeler_01": 0.1001422259859508,
+       "labeler_02": 0.27932689768935415,
+       "labeler_04": 0.029375079546900884,
+       "labeler_03": 0.09765706126314333,
+       "labeler_05": -0.1740187949143175
       }
      }
     },
@@ -236,27 +236,27 @@
      },
      "G2 - R0": {
       "qwk": {
-       "diff": 0.0021666536424206463,
-       "lo": -0.0021151547085719357,
-       "hi": 0.0071085236173917205,
+       "diff": 0.00014126791786051352,
+       "lo": 0.0,
+       "hi": 0.0005010855812531648,
        "level": 0.975
       },
       "macro_f1": {
-       "diff": 0.0021492778385428474,
-       "lo": -0.0010481273071435925,
-       "hi": 0.00464817974609658,
+       "diff": -2.7914433485046907e-05,
+       "lo": -0.00010016735716623648,
+       "hi": 0.0,
        "level": 0.975
       },
       "balanced_acc": {
-       "diff": 0.002183379336722334,
-       "lo": -0.001169841113454044,
-       "hi": 0.004674644604765219,
+       "diff": -2.7875785941246678e-05,
+       "lo": -9.882954735894665e-05,
+       "hi": 0.0,
        "level": 0.975
       },
       "macro_mae": {
-       "diff": -0.002547697651630643,
-       "lo": -0.007187606685427272,
-       "hi": 0.0012466347464443613,
+       "diff": -0.00023075782792591148,
+       "lo": -0.0007702429620890155,
+       "hi": 0.0,
        "level": 0.975
       }
      },
@@ -455,27 +455,27 @@
      "G2": {
       "cons_all": {
        "entries": 21519,
-       "spearman": 0.04014197319894814,
-       "spearman_within_student_activity": 0.10977362314588295,
-       "spearman_between_student_activities": -0.15611873913920501,
-       "spearman_between_persons": -0.43972711515876906,
+       "spearman": 0.03217651123677127,
+       "spearman_within_student_activity": 0.10529981188707123,
+       "spearman_between_student_activities": -0.1668085762509241,
+       "spearman_between_persons": -0.4418661179300307,
        "student_activities": 313,
        "persons": 57,
-       "mae": 0.3617977716951237,
-       "rmse": 0.4718649646638024,
+       "mae": 0.36140392700448776,
+       "rmse": 0.4720156213827167,
        "constant_mae": 0.3209398178680963,
        "constant_rmse": 0.4023999047803849
       },
       "cons_oth": {
        "entries": 21519,
-       "spearman": 0.0008912702221916299,
-       "spearman_within_student_activity": 0.10437503140893008,
-       "spearman_between_student_activities": -0.1641128964808889,
-       "spearman_between_persons": -0.42299714804252014,
+       "spearman": -0.004553445942359463,
+       "spearman_within_student_activity": 0.10475900924285617,
+       "spearman_between_student_activities": -0.17285347362709963,
+       "spearman_between_persons": -0.4228026963961628,
        "student_activities": 313,
        "persons": 57,
-       "mae": 0.38997153124772643,
-       "rmse": 0.500048390292371,
+       "mae": 0.3894016424204774,
+       "rmse": 0.49961089561190214,
        "constant_mae": 0.3364951735391258,
        "constant_rmse": 0.42242861475589305
       }
@@ -939,21 +939,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 8,
-         "best_epoch": 3,
-         "val_spearman": 0.31681898030495004
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.2418182601372682
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.25279096858926925
+         "val_spearman": 0.1446973363265889
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.33103745842586196
+         "val_spearman": 0.2235668452053264
         }
        ]
       },
@@ -961,21 +961,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.3013309204581117
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.16914574817304218
         },
         {
          "seed": 1,
-         "epochs_run": 12,
-         "best_epoch": 7,
-         "val_spearman": 0.20588399639739885
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.04219429687490582
         },
         {
          "seed": 2,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.2814987054864696
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.19423626551304107
         }
        ]
       },
@@ -985,19 +985,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.39274787952753804
+         "val_spearman": 0.19097439799430999
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.16357861430746562
+         "val_spearman": 0.11801398842267144
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.29289413690218563
+         "val_spearman": 0.2390497039743126
         }
        ]
       }
@@ -1123,19 +1123,19 @@
       }
      },
      "G2": {
-      "qwk": -0.0840397942428579,
-      "macro_f1": 0.18190803987232348,
-      "balanced_acc": 0.18175126230595323,
+      "qwk": -0.06801703515936075,
+      "macro_f1": 0.18730798285395303,
+      "balanced_acc": 0.1871582481722863,
       "recall": {
        "1": 0.03125,
-       "2": 0.3370165745856354,
-       "3": 0.4200196270853778,
-       "4": 0.09593023255813954,
-       "5": 0.024539877300613498
+       "2": 0.34585635359116024,
+       "3": 0.42885181550539747,
+       "4": 0.09302325581395349,
+       "5": 0.03680981595092025
       },
-      "mae": 0.9939098660170523,
-      "macro_mae": 1.5038539111499372,
-      "within_1": 0.7645148193260252,
+      "mae": 0.9817295980511571,
+      "macro_mae": 1.476715526165543,
+      "within_1": 0.7673568818514007,
       "pred_shares": {
        "1": 0.012586276898091758,
        "2": 0.36662606577344703,
@@ -1143,12 +1143,12 @@
        "4": 0.14129110840438489,
        "5": 0.06699147381242387
       },
-      "class_spearman": -0.08239642985896285,
-      "spearman": -0.12733002109411068,
-      "spearman_within_labeler": -0.12733002109411068,
+      "class_spearman": -0.06448368972025281,
+      "spearman": -0.11438726691403085,
+      "spearman_within_labeler": -0.11438726691403085,
       "entries": 2463,
       "per_labeler_qwk": {
-       "self_labeling": -0.0840397942428579
+       "self_labeling": -0.06801703515936075
       }
      }
     },
@@ -1181,27 +1181,27 @@
      },
      "G2 - R0": {
       "qwk": {
-       "diff": 0.0008485752685763635,
-       "lo": -0.007625332133417317,
-       "hi": 0.010518694330040775,
+       "diff": 0.017714121189811312,
+       "lo": -0.004854083052710373,
+       "hi": 0.04353075728062907,
        "level": 0.95
       },
       "macro_f1": {
-       "diff": 0.003253393256213449,
-       "lo": -9.099581947876258e-05,
-       "hi": 0.006649870076671016,
+       "diff": 0.008842233480512031,
+       "lo": -0.00136185613704273,
+       "hi": 0.019510019504540614,
        "level": 0.95
       },
       "balanced_acc": {
-       "diff": 0.0032835236111898682,
-       "lo": 1.8952472665364352e-05,
-       "hi": 0.006810476358486669,
+       "diff": 0.008905553763926816,
+       "lo": -0.0012335257955174317,
+       "hi": 0.02023505641601869,
        "level": 0.95
       },
       "macro_mae": {
-       "diff": 0.010371985789242099,
-       "lo": -0.01369432663437341,
-       "hi": 0.043932248390537214,
+       "diff": -0.015135561599766057,
+       "lo": -0.06765195065513502,
+       "hi": 0.04687750236172435,
        "level": 0.95
       }
      },
@@ -1400,27 +1400,27 @@
      "G2": {
       "cons_all": {
        "entries": 2463,
-       "spearman": -0.06345821355756243,
-       "spearman_within_student_activity": 0.018528217481560066,
-       "spearman_between_student_activities": -0.11470473034568769,
-       "spearman_between_persons": -0.09976588013179195,
+       "spearman": -0.0727975326738119,
+       "spearman_within_student_activity": 0.005765786588010516,
+       "spearman_between_student_activities": -0.1308983094263006,
+       "spearman_between_persons": -0.10338875895809205,
        "student_activities": 277,
        "persons": 56,
-       "mae": 0.3213036741646232,
-       "rmse": 0.4059428505732646,
+       "mae": 0.3227121770029804,
+       "rmse": 0.40787159667307715,
        "constant_mae": 0.3040413466440963,
        "constant_rmse": 0.3844162274465754
       },
       "cons_oth": {
        "entries": 2463,
-       "spearman": -0.06345821355756243,
-       "spearman_within_student_activity": 0.018528217481560066,
-       "spearman_between_student_activities": -0.11470473034568769,
-       "spearman_between_persons": -0.09976588013179195,
+       "spearman": -0.0727975326738119,
+       "spearman_within_student_activity": 0.005765786588010516,
+       "spearman_between_student_activities": -0.1308983094263006,
+       "spearman_between_persons": -0.10338875895809205,
        "student_activities": 277,
        "persons": 56,
-       "mae": 0.3213036741646232,
-       "rmse": 0.4059428505732646,
+       "mae": 0.3227121770029804,
+       "rmse": 0.40787159667307715,
        "constant_mae": 0.3040413466440963,
        "constant_rmse": 0.3844162274465754
       }
@@ -1644,21 +1644,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": 0.22717892509628346
+         "epochs_run": 14,
+         "best_epoch": 9,
+         "val_spearman": 0.037193037400696315
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.13896787826790147
+         "val_spearman": 0.006648371486545332
         },
         {
          "seed": 2,
-         "epochs_run": 12,
-         "best_epoch": 7,
-         "val_spearman": 0.18035006133376846
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.016803106807326513
         }
        ]
       },
@@ -1666,21 +1666,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": -0.05948194106326062
+         "epochs_run": 8,
+         "best_epoch": 3,
+         "val_spearman": -0.10826872492559725
         },
         {
          "seed": 1,
-         "epochs_run": 11,
-         "best_epoch": 6,
-         "val_spearman": 0.02252773193384512
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": -0.045284450233630494
         },
         {
          "seed": 2,
-         "epochs_run": 14,
-         "best_epoch": 9,
-         "val_spearman": 0.20702710677974467
+         "epochs_run": 31,
+         "best_epoch": 26,
+         "val_spearman": 0.16075307106945683
         }
        ]
       },
@@ -1690,19 +1690,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.16229432250837847
+         "val_spearman": -0.0007870511594981772
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": -0.07718140942896852
+         "val_spearman": -0.20635206028999614
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.22300493516731026
+         "val_spearman": -0.008194269759511964
         }
        ]
       }
@@ -1838,34 +1838,34 @@
       }
      },
      "G2": {
-      "qwk": 0.13017205673500376,
-      "macro_f1": 0.30094964800821006,
-      "balanced_acc": 0.3009053406578558,
+      "qwk": 0.1303130679927269,
+      "macro_f1": 0.3008551870688887,
+      "balanced_acc": 0.3008090862714116,
       "recall": {
-       "2": 0.46049258887774436,
-       "3": 0.4435019032082654,
-       "4": 0.18828451882845187,
-       "5": 0.1113423517169615
+       "2": 0.45882090716594226,
+       "3": 0.4418705818379554,
+       "4": 0.1891213389121339,
+       "5": 0.11342351716961499
       },
-      "mae": 0.7572842604210233,
-      "macro_mae": 1.083047608108692,
-      "within_1": 0.8652818439518565,
+      "mae": 0.7584924950044147,
+      "macro_mae": 1.0818166790694907,
+      "within_1": 0.8645847855383615,
       "pred_shares": {
        "2": 0.41698034295273945,
        "3": 0.4274362191551652,
        "4": 0.11125052279381012,
        "5": 0.044332915098285235
       },
-      "class_spearman": 0.1164509215826348,
-      "spearman": 0.13973812781792883,
-      "spearman_within_labeler": 0.15508353805832856,
+      "class_spearman": 0.11502494939619202,
+      "spearman": 0.1370536525198262,
+      "spearman_within_labeler": 0.1499586033950659,
       "entries": 21519,
       "per_labeler_qwk": {
-       "labeler_01": 0.11001504769461246,
+       "labeler_01": 0.1092997981950502,
        "labeler_02": 0.3773464988102261,
        "labeler_04": 0.15088355013260535,
-       "labeler_03": 0.10660750633009863,
-       "labeler_05": 0.05899370272784388
+       "labeler_03": 0.10916230228647983,
+       "labeler_05": 0.0438568722087207
       }
      }
     },
@@ -1898,27 +1898,27 @@
      },
      "G2 - R0": {
       "qwk": {
-       "diff": -0.0004883616585629844,
-       "lo": -0.004515203729468023,
-       "hi": 0.0046642111282236805,
+       "diff": -0.0004734715381148634,
+       "lo": -0.0028728830445511693,
+       "hi": 0.0023068549606087476,
        "level": 0.95
       },
       "macro_f1": {
-       "diff": 0.0007893679984526194,
-       "lo": -0.0020581073430556733,
-       "hi": 0.004372167230383204,
+       "diff": 0.0006606655615169905,
+       "lo": -0.0015763492688153206,
+       "hi": 0.0035005071690941566,
        "level": 0.95
       },
       "balanced_acc": {
-       "diff": 0.0007582802017207875,
-       "lo": -0.0022073338230842524,
-       "hi": 0.00450431391464097,
+       "diff": 0.0006495794061993407,
+       "lo": -0.0017064279199576066,
+       "hi": 0.0037309738702901857,
        "level": 0.95
       },
       "macro_mae": {
-       "diff": 0.002584043644398752,
-       "lo": -0.006231018471947019,
-       "hi": 0.008421274765213269,
+       "diff": 0.0015830721296965162,
+       "lo": -0.0031682124296388836,
+       "hi": 0.005343470798976152,
        "level": 0.95
       }
      },
@@ -2117,27 +2117,27 @@
      "G2": {
       "cons_all": {
        "entries": 21519,
-       "spearman": 0.15209352177423946,
-       "spearman_within_student_activity": 0.14165208326713735,
-       "spearman_between_student_activities": 0.19598843473672797,
-       "spearman_between_persons": -0.1954594805072624,
+       "spearman": 0.14864763197827965,
+       "spearman_within_student_activity": 0.142490607322099,
+       "spearman_between_student_activities": 0.18573944187403335,
+       "spearman_between_persons": -0.23652185188890745,
        "student_activities": 313,
        "persons": 57,
-       "mae": 0.32488347460956946,
-       "rmse": 0.4158965564679471,
+       "mae": 0.3234150703588759,
+       "rmse": 0.4143354509217216,
        "constant_mae": 0.32093981786809633,
        "constant_rmse": 0.4023999047803849
       },
       "cons_oth": {
        "entries": 21519,
-       "spearman": 0.09343590006079314,
-       "spearman_within_student_activity": 0.11677059341714924,
-       "spearman_between_student_activities": 0.13753445421729837,
-       "spearman_between_persons": -0.2327586206896552,
+       "spearman": 0.09023089608442446,
+       "spearman_within_student_activity": 0.11867157251127625,
+       "spearman_between_student_activities": 0.12785533409142677,
+       "spearman_between_persons": -0.27229712211563395,
        "student_activities": 313,
        "persons": 57,
-       "mae": 0.35211312623229457,
-       "rmse": 0.45002570247785645,
+       "mae": 0.35056898194563296,
+       "rmse": 0.4479791959054197,
        "constant_mae": 0.3364951735391258,
        "constant_rmse": 0.42242861475589305
       }
@@ -2899,19 +2899,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.44296835116604577
+         "val_spearman": 0.3299211887622492
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.3447245262971219
+         "val_spearman": 0.13958374732440582
         },
         {
          "seed": 2,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.30612046524090514
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.1750820031788286
         }
        ]
       },
@@ -2921,19 +2921,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.3118818596857236
+         "val_spearman": 0.24668765421120473
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.3131128790151584
+         "val_spearman": 0.07177428785729384
         },
         {
          "seed": 2,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.31834710606823724
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.209652971154373
         }
        ]
       },
@@ -2943,19 +2943,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.3498449066224708
+         "val_spearman": 0.277236154489601
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.32051994966139985
+         "val_spearman": 0.15602918492974063
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.2806634727590341
+         "val_spearman": 0.18336088150165922
         }
        ]
       },
@@ -2963,21 +2963,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 13,
-         "best_epoch": 8,
-         "val_spearman": 0.3197352793386105
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.2189057113148385
         },
         {
          "seed": 1,
-         "epochs_run": 8,
-         "best_epoch": 3,
-         "val_spearman": 0.2930305674391927
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.10717363997525416
         },
         {
          "seed": 2,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.26364856444676377
+         "epochs_run": 12,
+         "best_epoch": 7,
+         "val_spearman": 0.20190532794008567
         }
        ]
       },
@@ -2987,19 +2987,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.3723384526402456
+         "val_spearman": 0.313265738848856
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.2835780827279103
+         "val_spearman": 0.11000650738635129
         },
         {
          "seed": 2,
-         "epochs_run": 9,
-         "best_epoch": 4,
-         "val_spearman": 0.27048777746844593
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.18900064485341472
         }
        ]
       }
@@ -3125,19 +3125,19 @@
       }
      },
      "G2": {
-      "qwk": -0.08354027839218436,
-      "macro_f1": 0.1906753668889593,
-      "balanced_acc": 0.1907549003096464,
+      "qwk": -0.0945840060385259,
+      "macro_f1": 0.18420153453200713,
+      "balanced_acc": 0.1842817032479278,
       "recall": {
        "1": 0.0,
-       "2": 0.34033149171270716,
-       "3": 0.4435721295387635,
-       "4": 0.09011627906976744,
-       "5": 0.07975460122699386
+       "2": 0.3392265193370166,
+       "3": 0.44847890088321885,
+       "4": 0.07848837209302326,
+       "5": 0.05521472392638037
       },
-      "mae": 0.9829476248477467,
-      "macro_mae": 1.510898355286064,
-      "within_1": 0.76045473000406,
+      "mae": 0.9894437677628908,
+      "macro_mae": 1.512274670201781,
+      "within_1": 0.7568006496142915,
       "pred_shares": {
        "1": 0.012992285830288266,
        "2": 0.36703207470564353,
@@ -3145,12 +3145,12 @@
        "4": 0.13804303694681283,
        "5": 0.06658546488022736
       },
-      "class_spearman": -0.0909376898996624,
-      "spearman": -0.12728295624959468,
-      "spearman_within_labeler": -0.12728295624959468,
+      "class_spearman": -0.09981289057714894,
+      "spearman": -0.13136224785184392,
+      "spearman_within_labeler": -0.13136224785184392,
       "entries": 2463,
       "per_labeler_qwk": {
-       "self_labeling": -0.08354027839218436
+       "self_labeling": -0.0945840060385259
       }
      }
     },
@@ -3183,27 +3183,27 @@
      },
      "G2 - R0": {
       "qwk": {
-       "diff": 0.0018053960421701557,
-       "lo": -0.020506807917777817,
-       "hi": 0.023740556134296133,
+       "diff": -0.008813424609810052,
+       "lo": -0.039872965125532636,
+       "hi": 0.02638106914939804,
        "level": 0.95
       },
       "macro_f1": {
-       "diff": -0.0023205786097686334,
-       "lo": -0.01094136045979099,
-       "hi": 0.005734446115849446,
+       "diff": -0.008739761163897885,
+       "lo": -0.018969229280366325,
+       "hi": 0.0024493146428142217,
        "level": 0.95
       },
       "balanced_acc": {
-       "diff": -0.0024100485465939833,
-       "lo": -0.011408811004936178,
-       "hi": 0.0058514071892259625,
+       "diff": -0.008907740697536252,
+       "lo": -0.019864710869480034,
+       "hi": 0.0024334142487273365,
        "level": 0.95
       },
       "macro_mae": {
-       "diff": 0.00884550941412074,
-       "lo": -0.012819391895601977,
-       "hi": 0.03162438460674182,
+       "diff": 0.010466831692456826,
+       "lo": -0.01815752588058404,
+       "hi": 0.04020534186114303,
        "level": 0.95
       }
      },
@@ -3402,27 +3402,27 @@
      "G2": {
       "cons_all": {
        "entries": 2463,
-       "spearman": -0.014175670164926159,
-       "spearman_within_student_activity": 0.05057307020599723,
-       "spearman_between_student_activities": -0.07725812035700089,
-       "spearman_between_persons": -0.23210349159814977,
+       "spearman": -0.01742806175431951,
+       "spearman_within_student_activity": 0.026185552182448574,
+       "spearman_between_student_activities": -0.08366159941884632,
+       "spearman_between_persons": -0.2030862828856142,
        "student_activities": 277,
        "persons": 56,
-       "mae": 0.30788212048052915,
-       "rmse": 0.39308184978919414,
+       "mae": 0.30855618757027825,
+       "rmse": 0.3945488187538965,
        "constant_mae": 0.3040413466440963,
        "constant_rmse": 0.3844162274465754
       },
       "cons_oth": {
        "entries": 2463,
-       "spearman": -0.014175670164926159,
-       "spearman_within_student_activity": 0.05057307020599723,
-       "spearman_between_student_activities": -0.07725812035700089,
-       "spearman_between_persons": -0.23210349159814977,
+       "spearman": -0.01742806175431951,
+       "spearman_within_student_activity": 0.026185552182448574,
+       "spearman_between_student_activities": -0.08366159941884632,
+       "spearman_between_persons": -0.2030862828856142,
        "student_activities": 277,
        "persons": 56,
-       "mae": 0.30788212048052915,
-       "rmse": 0.39308184978919414,
+       "mae": 0.30855618757027825,
+       "rmse": 0.3945488187538965,
        "constant_mae": 0.3040413466440963,
        "constant_rmse": 0.3844162274465754
       }
@@ -3784,19 +3784,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.10326279071196476
+         "val_spearman": -0.06008654968841357
         },
         {
          "seed": 1,
-         "epochs_run": 35,
-         "best_epoch": 30,
-         "val_spearman": 0.3028327869232209
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": -0.09716048482043861
         },
         {
          "seed": 2,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": 0.0821736362892836
+         "epochs_run": 35,
+         "best_epoch": 30,
+         "val_spearman": 0.037007106625181245
         }
        ]
       },
@@ -3804,21 +3804,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": 0.07608359436343398
+         "epochs_run": 7,
+         "best_epoch": 2,
+         "val_spearman": -0.0777391433733051
         },
         {
          "seed": 1,
          "epochs_run": 23,
          "best_epoch": 18,
-         "val_spearman": 0.17670708719760284
+         "val_spearman": 0.07171179768341485
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.10795217600593784
+         "val_spearman": 0.02342700340972695
         }
        ]
       },
@@ -3826,21 +3826,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 7,
-         "best_epoch": 2,
-         "val_spearman": 0.12923268076808142
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": -0.1323423125680021
         },
         {
          "seed": 1,
-         "epochs_run": 8,
-         "best_epoch": 3,
-         "val_spearman": 0.14076307099450802
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": -0.0847969804538075
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.04702591713343156
+         "val_spearman": -0.15669801741441908
         }
        ]
       },
@@ -3848,21 +3848,21 @@
        "seeds": [
         {
          "seed": 0,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": 0.13058349163031538
+         "epochs_run": 13,
+         "best_epoch": 8,
+         "val_spearman": 0.048232919754682996
         },
         {
          "seed": 1,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.0843454612015803
+         "val_spearman": -0.04137404186191613
         },
         {
          "seed": 2,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.09026693599144565
+         "val_spearman": -0.02834144398614889
         }
        ]
       },
@@ -3872,19 +3872,19 @@
          "seed": 0,
          "epochs_run": 6,
          "best_epoch": 1,
-         "val_spearman": 0.1482834075590193
+         "val_spearman": 0.008138670347695
         },
         {
          "seed": 1,
-         "epochs_run": 6,
-         "best_epoch": 1,
-         "val_spearman": 0.17830115768573768
+         "epochs_run": 7,
+         "best_epoch": 2,
+         "val_spearman": -0.008920153980566031
         },
         {
          "seed": 2,
-         "epochs_run": 10,
-         "best_epoch": 5,
-         "val_spearman": 0.14997960515635272
+         "epochs_run": 6,
+         "best_epoch": 1,
+         "val_spearman": 0.01211005937323939
         }
        ]
       }
@@ -4079,5 +4079,5 @@
    }
   }
  },
- "minutes": 15.726980653333333
+ "minutes": 28.146423803333406
 }
