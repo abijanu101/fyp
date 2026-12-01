@@ -1,17 +1,17 @@
-"""Experiment 11 follow-up: three ways to get more out of the cut points, on saved predictions (no
+"""Experiment 11a §3.3: three ways to get more out of the cut points, on saved predictions (no
 model is trained). Every variant is fixed in advance and scored on the same entries (those every
-source predicted, group split), against experiment 11's reference: `base` (per-labeler logistic
+source predicted, group split), against experiment 11a's reference: `base` (per-labeler logistic
 regression, raw inputs) with each labeler's own class shares.
 
   python -m scripts.analysis.imbalance_variants [--boot 1000] [--out outputs/experiments/10_clustering_v2/imbalance]
 
   1  the target shares of the cut points (scores of `base`):
-       own        each labeler's class shares in the other groups (experiment 11)
+       own        each labeler's class shares in the other groups (experiment 11a)
        tempered   halfway between those and equal shares
        equal      equal shares over the scale
      With a weak signal, predicting the rare classes more often than they occur can raise macro-F1
      and balanced accuracy, at a cost to QWK; the three are reported side by side, none chosen.
-  2  one pooled model: the pooled ridge of experiment 10 Appendix D (W0p: one model for all experts,
+  2  one pooled model: the pooled ridge of experiment 10c §6 (W0p: one model for all experts,
      normalised inputs, absolute rating), with each labeler's own shares; against the per-labeler
      logistic regression on the same inputs (`normalised`), so only pooling differs
   3  averaging models: the mean percentile rank of `base`, `agglomerative` and `sync+agglomerative`

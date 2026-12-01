@@ -1,4 +1,4 @@
-"""Experiment 10, §3.7: how much of the self-report varies within a student, and who tracks it there.
+"""Experiment 10c §2: how much of the self-report varies within a student, and who tracks it there.
 Reads the held-out predictions that `scripts.clustering.ablation` saves; no model is trained.
 
   python -m scripts.analysis.self_within_student \

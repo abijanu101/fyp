@@ -1,4 +1,4 @@
-"""Experiment 10 follow-up: turn the models' scores into 1-5 ratings that use the scale as the
+"""Experiment 11a (a follow-up of experiment 10): turn the models' scores into 1-5 ratings that use the scale as the
 labelers do, and score them with metrics that do not reward always answering 3. Reads the saved
 held-out predictions; no model is trained.
 

@@ -21,7 +21,7 @@ keypoints only (shoulders, elbows, wrists, hips; never the nose, eyes or ears), 
   po.elbow_spread  elbow distance over shoulder width
   po.visible       share of the 8 body keypoints above kp_conf
   po.matched       1 if a pose was matched to the track
-Lengths are over shoulder width, so distance to the camera does not scale them (experiment 10's seat
+Lengths are over shoulder width, so distance to the camera does not scale them (experiment 10c §3, the seat
 check found the existing features do vary with it). NaN where the needed keypoints are below kp_conf.
 
 Written to <features cache>/../posture/<tracks hash>-<settings hash>/<stem>.npz (tid, t, one array per

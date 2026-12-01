@@ -9,7 +9,7 @@ Arms, all on the original recordings' rows (the per-second inputs exist for orig
 model per labeler or one model with the labeler as an input; scores become 1-5 ratings by experiment
 11's cut points per labeler, and are also scored against the experts' consensus:
   R0  ridge per labeler on experiment 10's `base` window inputs (36 columns): the reference
-      (experiment 11 §5.4's P0, QWK 0.104 on the group split)
+      (experiment 11b's P0, QWK 0.104 on the group split)
   R1  ridge per labeler on the per-second inputs averaged over the same `steps` seconds: the same
       information as G1 without its order in time
   G1  a GRU over the `steps` seconds before the entry (scripts/clustering/sequence_inputs.py:
@@ -37,11 +37,11 @@ Splits:
            For comparability with the literature, and to show what the stricter split costs.
 
 Targets for scoring (training is always on each entry's own rating):
-  own        each entry's rating, per labeler (experiment 11's cut points, QWK and the rest). The cut
+  own        each entry's rating, per labeler (experiment 11a's cut points, QWK and the rest). The cut
              points are fitted per fold: a fold's entries are cut at the shares of each labeler's
              ratings in the other folds, i.e. that fold's training entries (under the group split
-             this is experiment 11's rule; under the subject split no held-out rating enters).
-             As in experiment 11 the cut ranks the fold's test scores together (a retrospective,
+             this is experiment 11a's rule; under the subject split no held-out rating enters).
+             As in experiment 11a the cut ranks the fold's test scores together (a retrospective,
              batch measure, not a rule fixed before seeing the test scores).
   consensus  the mean of every expert's rating in force at the entry's time on the same student
              (rating tracks from the label archives, as feature_similarity.load_tracks reads them),

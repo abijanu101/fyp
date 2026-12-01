@@ -1,5 +1,5 @@
-"""Which behaviours do the labelers respond to, within a session and between students? Experiment 10
-follow-up, next to seat_check: Appendix C found that the features carry a little information within
+"""Which behaviours do the labelers respond to, within a session and between students? Experiment 10c
+§4, next to seat_check: experiment 10c §5 found that the features carry a little information within
 a session and none between students; this asks it of every feature on its own.
 
   python -m scripts.clustering.behaviour_profile [--config docs/experiments/10_clustering.json]

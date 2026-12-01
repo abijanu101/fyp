@@ -1,4 +1,4 @@
-"""How much do the features tell rating situations apart? Experiment 10, Appendix C (post hoc).
+"""How much do the features tell rating situations apart? Experiment 10c §5 (post hoc).
 
   python -m scripts.clustering.feature_similarity [--config docs/experiments/09_vfoa.json] [--set k=v ...]
          [--spaces base base@learned normalised normalised@learned base+agglomerative ...] [--k 10] [--gap-s 20]

@@ -12,12 +12,12 @@ version, and §6 lists what changed. §4–5 report the first run and will be re
 ## 1. Why this experiment
 
 Experiments 10–12 found the same ceiling with every input: about QWK 0.10 on the experts' labels
-(experiment 11), against 0.138 between two experts. After experiment 12, two analyses on the full
+(experiments 11a–11b), against 0.138 between two experts. After experiment 12, two analyses on the full
 data narrowed down where any signal is:
-- **Within a session, not between students.** Experiment 10 found the features carry a little
+- **Within a session, not between students.** Experiment [10c](10c_within_between.md) found the features carry a little
   information within a session and none between students. Most of the experts' rating variation
   (about 85%) is change within one labeler's ratings of one student.
-- **Clearer against the experts' consensus.** Re-scoring experiment 10's saved predictions, the
+- **Clearer against the experts' consensus.** Re-scoring experiment 10's saved predictions ([10c](10c_within_between.md) §7), the
   within-session Spearman roughly doubles when the target is the mean of every expert's rating in
   force (0.061 against each labeler's own rating, 0.104 against the consensus).
 
@@ -82,7 +82,7 @@ read. Every arm uses the same rows, so the reference is retrained on them too (a
 
 | Arm | Model | Inputs |
 |---|---|---|
-| R0 | ridge per labeler | experiment 10's `base` window inputs (36 columns): the reference, as experiment 11's P0 |
+| R0 | ridge per labeler | experiment 10's `base` window inputs (36 columns): the reference, as experiment 11b's P0 |
 | R1 | ridge per labeler | the per-second inputs averaged over the same 10 s: G1's information without its order in time |
 | G1 | GRU, one network for all labelers with the labeler as an input | the 10 s sequence |
 | G1s | the same GRU | the same sequence, each entry's seconds in a fixed random order: G1 without order in time (added after the first run) |
@@ -103,7 +103,7 @@ read. Every arm uses the same rows, so the reference is retrained on them too (a
   where the correction is judged; the test rows use the fold's R0 itself. (In the first run G2
   learned its own new linear base; in the second its base was R0 fitted on the validation rows too:
   §6.)
-- **Ridge strengths** come from the inner cross-validation of experiment 11 §5.4.
+- **Ridge strengths** come from the inner cross-validation of experiment [11b](11b_training_variants.md).
 
 **Splits:**
 - **group** (primary): leave one group out. The test students' class is never seen.
@@ -111,13 +111,13 @@ read. Every arm uses the same rows, so the reference is retrained on them too (a
   Fragkiadakis et al. split. Classmates of the test students are in training.
 
 **Scoring:**
-- **Own rating:** experiment 11's output and metrics. These are the cut points per labeler, QWK,
+- **Own rating:** experiment [11a](11a_cut_points.md)'s output and metrics. These are the cut points per labeler, QWK,
   macro-F1, balanced accuracy and per-class recall.
   - The cut points are fitted per fold: a fold's scores are cut at the shares of each labeler's
-    ratings in that fold's training entries. Under the group split this is experiment 11's rule.
+    ratings in that fold's training entries. Under the group split this is experiment 11a's rule.
     Under the subject split no held-out rating enters (in the first run the shares came from other
     classroom groups, which included held-out students of the same fold: §6).
-  - As in experiment 11, the cut ranks a fold's test scores together. It is a retrospective measure
+  - As in experiment 11a, the cut ranks a fold's test scores together. It is a retrospective measure
     of how well the scores order the entries, not a rule fixed before the test scores are seen.
 - **Consensus:** the mean of every expert's rating in force at the entry's time on the same student.
   It is rebuilt from the label archives, in two versions:
@@ -140,7 +140,7 @@ read. Every arm uses the same rows, so the reference is retrained on them too (a
   - the subject split;
   - R0 on the subject split against R0 on the group split;
   - the consensus scores.
-- R0 should come close to experiment 11's P0 (QWK 0.104): the pipeline check.
+- R0 should come close to experiment 11b's P0 (QWK 0.104): the pipeline check.
 
 **Supported** means the interval is above 0. A gain the size of posture's (+0.005) would not be.
 
@@ -172,7 +172,7 @@ folds).
 - The student is tracked in 90.6% of the seconds of an entry's sequence on average; no row has a
   sequence without any second of the student.
 - The consensus is defined for every expert entry, with all experts and with the others only.
-- **R0 reproduces experiment 11's P0:** QWK 0.104 on the group split, against 0.104 there.
+- **R0 reproduces experiment 11b's P0:** QWK 0.104 on the group split, against 0.104 there.
 
 ### 4.2 The experts, group split (primary)
 

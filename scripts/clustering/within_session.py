@@ -1,6 +1,6 @@
 """The within-session model: does a model asked only "is this student more or less engaged than
 they usually are in this session?" do better at it than one asked for the rating itself?
-Experiment 10 follow-up (docs/experiments/10_clustering.md §3.7 and Appendix C: the features carry
+Experiment 10c §6 (docs/experiments/10c_within_between.md §§2 and 5: the features carry
 a small within-session signal and none between students).
 
   python -m scripts.clustering.within_session [--config docs/experiments/09_vfoa.json] [--set k=v ...]

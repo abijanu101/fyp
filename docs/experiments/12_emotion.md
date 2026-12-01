@@ -5,15 +5,13 @@
 Script `python -m scripts.clustering.emotion`, or `python -m scripts.clustering.followups --only
 emotion` on the machine with the full data (CPU only); results in
 `outputs/experiments/10_clustering_v2/emotion/emotion.json`. Run on the full data on 29 November
-(4.9 minutes).*
+(4.9 minutes). Bold numbers in the tables are the ones the conclusions rest on.*
 
-## 1. Why this experiment
-
-Experiments 10 and 11 exhausted what the classroom cameras' body and motion inputs give:
+**Why this experiment.** Experiments 10 and 11 exhausted what the classroom cameras' body and motion inputs give:
 - class-relative features, clustering, a within-session model, other output mappings, an ordinal
   model, a consensus target and body posture all tie or lose;
 - the best 1–5 output is a QWK of about 0.10–0.11 on the experts' labels, against 0.138 between
-  two experts (experiment 11 §5.4);
+  two experts (experiment [11b](11b_training_variants.md));
 - on the self-report, every model is at or below chance.
 
 Experiment 11 concluded that more needs information the features do not carry. Faces were kept out
@@ -21,7 +19,9 @@ until now. This experiment lifts that for one source: **does what a student's fa
 ratings?** It matters most for the self-report, where a student rates their own state and the body
 inputs found nothing.
 
-## 2. The data
+---
+
+## 1. The data
 
 DIPSER gives, for every frame of each student's own desk camera, the seven emotion probabilities of
 DeepFace: angry, disgust, fear, happy, sad, surprise, neutral. The downloader keeps them as
@@ -46,10 +46,10 @@ available without a new download.
   simply record fewer frames.
 - **The dominant emotion's share of each student's frames.** DeepFace reads resting faces
   differently, so a student can come out 'sad' or 'angry' nearly all session. Large differences
-  between students are what the normalised inputs (§3) are for.
+  between students are what the normalised inputs (§2) are for.
 - **How often the SD floor and the clip apply,** per column.
 
-## 3. Design
+## 2. Design
 
 **Inputs per label row.** As every other input, over the frames within half a window (2 s) either
 side of the entry's time:
@@ -65,24 +65,24 @@ side of the entry's time:
 - A student without an emotion file has NaN in every column, `em.face` included: no camera is not
   the same as no face.
 - **Normalised** (`.z`): each column minus the student's own mean over the session, over the
-  student's SD, floored at a quarter of the median SD over students (as experiment 10's
-  TrackStandardiser), clipped to ±5. It removes each face's resting level, which experiment 10
+  student's SD, floored at a quarter of the median SD over students (as experiment [10b](10b_normalisation.md)'s
+  TrackStandardiser), clipped to ±5. It removes each face's resting level, which experiment [10c](10c_within_between.md)
   suggests is where the noise is: between students the inputs carry nothing, within a session a
   little. It uses the whole session's frames but no labels. A deployed system would need a running
-  baseline instead; experiment 10 Appendix D found a causal version costs nothing. The clip is needed
+  baseline instead; experiment [10c](10c_within_between.md) §6 found a causal version costs nothing. The clip is needed
   because a column that is near 0 for most of a student's frames (disgust or surprise, say) has a
   tiny SD. Even floored, noise there becomes very large z-scores, which would dominate a linear
   model. The run reports how often the clip applies.
 - Emotion is per student, not per camera, so a photometric copy of a camera has the same emotion and
   the augmented copies are kept, as in every model so far.
 
-**Arms.** Each is a ridge per labeler, exactly experiment 11 §5.4's O0 pipeline: the strength chosen
+**Arms.** Each is a ridge per labeler, exactly experiment [11b](11b_training_variants.md)'s O0 pipeline: the strength chosen
 by an inner cross-validation grouped by class session inside the training groups; group split;
-experiment 11's cut points per labeler; experiment 11's metrics.
+experiment [11a](11a_cut_points.md)'s cut points per labeler and metrics.
 
 | Arm | Inputs |
 |---|---|
-| E0 | experiment 10's `base` inputs (36 columns): the reference, identical to §5.4's O0 |
+| E0 | experiment 10's `base` inputs (36 columns): the reference, identical to 11b's O0 |
 | E1 | base + emotion, raw (10 columns) |
 | E2 | base + emotion, normalised per student (10 columns) |
 | E3 | emotion only, normalised: emotion's own signal, for context |
@@ -94,7 +94,7 @@ experiment 11's cut points per labeler; experiment 11's metrics.
   plausibly from their own images, so their face is a likely basis for their rating. The body inputs
   found nothing there;
 - bootstrap over class sessions (1,000), paired on the same entries;
-- E0 against experiment 10's saved `base` predictions as a pipeline check (95%; experiment 11 §5.4
+- E0 against experiment 10's saved `base` predictions as a pipeline check (95%; experiment 11b
   found O0 − `base` 0.000 [−0.005, +0.005]);
 - E3 − E0 for context (95%);
 - descriptive: each emotion column's Spearman with the rating (original rows, one value per entry),
@@ -109,15 +109,17 @@ per second, and that the students labelled the previous day's session, but not w
 saw. If the desk-camera faces were among them, emotion is part of what they rated from, and a gain
 would be expected. If not, a gain needs the face to carry the student's state on its own.
 
-## 4. Results
+---
 
-### 4.1 The data checks
+## 3. Results
+
+### 3.1 The data checks
 
 | Check | Median over students | Range |
 |---|---|---|
 | Frame spacing | 0.100 s | 0.093–0.112 s |
-| Share of whole seconds without a frame | 7.7% | 0.7%–93.1% |
-| The dominant emotion's share of frames | 49% | 23%–98% |
+| Share of whole seconds without a frame | 7.7% | **0.7%–93.1%** |
+| The dominant emotion's share of frames | 49% | **23%–98%** |
 
 - **Coverage:** every one of the 313 students has an emotion file (100% of original rows). A face
   was found in 96.9% of the label windows; the mean face share per window is 0.79.
@@ -131,25 +133,25 @@ would be expected. If not, a gain needs the face to carry the student's state on
     23%, happy for 16%; for every other column it is under 9%.
   - The clip touches at most 1.2% of values (disgust), and under 0.1% for most columns.
 
-### 4.2 The experts' labels
+### 3.2 The experts' labels
 
 21,519 entries scored by every arm.
 
 | Arm | QWK | Macro-F1 | Balanced accuracy | Recall of 2 / 3 / 4 / 5 | MAE | Macro-MAE | Spearman (score) | Spearman within labeler |
 |---|---|---|---|---|---|---|---|---|
 | `base` (experiment 10) | +0.103 | 0.286 | 0.287 | 44% / 44% / 18% / 9% | 0.781 | 1.115 | +0.055 | +0.025 |
-| E0 base | +0.103 | 0.284 | 0.285 | 44% / 44% / 18% / 8% | 0.783 | 1.115 | +0.052 | +0.020 |
-| E1 base + emotion, raw | +0.089 | 0.284 | 0.285 | 44% / 44% / 17% / 9% | 0.787 | 1.130 | +0.044 | +0.026 |
-| E2 base + emotion, normalised | +0.099 | 0.285 | 0.286 | 44% / 44% / 18% / 9% | 0.784 | 1.117 | +0.050 | +0.033 |
-| E3 emotion only, normalised | +0.014 | 0.261 | 0.261 | 41% / 43% / 12% / 7% | 0.833 | 1.197 | −0.016 | −0.070 |
-| *Human: another expert's rating in force (experiment 11)* | +0.138 | 0.351 | 0.350 | 44% / 60% / 27% / 9% | 0.682 | 1.041 | – | – |
+| E0 base | **+0.103** | 0.284 | 0.285 | 44% / 44% / 18% / 8% | 0.783 | 1.115 | +0.052 | +0.020 |
+| E1 base + emotion, raw | **+0.089** | 0.284 | 0.285 | 44% / 44% / 17% / 9% | 0.787 | 1.130 | +0.044 | +0.026 |
+| E2 base + emotion, normalised | **+0.099** | 0.285 | 0.286 | 44% / 44% / 18% / 9% | 0.784 | 1.117 | +0.050 | +0.033 |
+| E3 emotion only, normalised | **+0.014** | 0.261 | 0.261 | 41% / 43% / 12% / 7% | 0.833 | 1.197 | −0.016 | −0.070 |
+| *Human: another expert's rating in force (experiment 11a)* | **+0.138** | 0.351 | 0.350 | 44% / 60% / 27% / 9% | 0.682 | 1.041 | – | – |
 
 | Comparison | QWK | Macro-F1 | Balanced accuracy | Macro-MAE | Verdict |
 |---|---|---|---|---|---|
 | E1 − E0 (98.75%) | **−0.013 [−0.023, −0.004]** | +0.001 [−0.007, +0.008] | +0.001 [−0.007, +0.009] | +0.015 [+0.000, +0.030] | worse |
-| E2 − E0 (98.75%) | −0.004 [−0.012, +0.005] | +0.001 [−0.003, +0.006] | +0.001 [−0.004, +0.006] | +0.002 [−0.009, +0.013] | not supported |
+| E2 − E0 (98.75%) | **−0.004 [−0.012, +0.005]** | +0.001 [−0.003, +0.006] | +0.001 [−0.004, +0.006] | +0.002 [−0.009, +0.013] | not supported |
 | E3 − E0 (95%) | −0.088 [−0.119, −0.057] | −0.022 [−0.034, −0.010] | −0.023 [−0.035, −0.009] | +0.081 [+0.043, +0.112] | context |
-| E0 − `base` (95%, check) | −0.000 [−0.005, +0.005] | −0.002 [−0.006, +0.001] | −0.002 [−0.006, +0.002] | −0.001 [−0.008, +0.006] | the same |
+| E0 − `base` (95%, check) | **−0.000 [−0.005, +0.005]** | −0.002 [−0.006, +0.001] | −0.002 [−0.006, +0.002] | −0.001 [−0.008, +0.006] | the same |
 
 **QWK per labeler:**
 
@@ -162,25 +164,25 @@ would be expected. If not, a gain needs the face to carry the student's state on
 | E3 emotion only, normalised | −0.007 | +0.109 | +0.016 | −0.042 | −0.013 |
 
 - **The pipeline reproduces experiment 10:** E0 − `base` 0.000 [−0.005, +0.005], and E0 matches
-  experiment 11's O0 to the third decimal.
+  experiment 11b's O0 to the third decimal.
 - **Raw emotion makes the output worse** (−0.013, the interval below 0). DeepFace's level is mostly
-  the face, not the moment (§4.1), and between held-out students that level is noise to the model.
+  the face, not the moment (§3.1), and between held-out students that level is noise to the model.
 - **Normalised emotion changes nothing** (−0.004), and emotion alone is at chance (QWK 0.014). E2's
   Spearman within labeler (+0.033 against +0.020) is the only sign of anything, and it is too small
   to matter.
 
-### 4.3 The self-report
+### 3.3 The self-report
 
 2,463 entries scored by every arm.
 
 | Arm | QWK | Macro-F1 | Balanced accuracy | Recall of 1 / 2 / 3 / 4 / 5 | MAE | Macro-MAE | Spearman (score) |
 |---|---|---|---|---|---|---|---|
 | `base` (experiment 10) | −0.079 | 0.194 | 0.194 | 3% / 34% / 44% / 11% / 6% | 0.986 | 1.490 | −0.130 |
-| E0 base | −0.087 | 0.191 | 0.191 | 3% / 34% / 44% / 12% / 4% | 0.991 | 1.487 | −0.136 |
+| E0 base | **−0.087** | 0.191 | 0.191 | 3% / 34% / 44% / 12% / 4% | 0.991 | 1.487 | −0.136 |
 | E1 base + emotion, raw | −0.054 | 0.200 | 0.200 | 3% / 36% / 43% / 12% / 6% | 0.969 | 1.492 | −0.094 |
-| E2 base + emotion, normalised | −0.026 | 0.208 | 0.208 | 3% / 38% / 44% / 12% / 7% | 0.946 | 1.521 | −0.083 |
-| E3 emotion only, normalised | +0.001 | 0.194 | 0.194 | 0% / 38% / 40% / 10% / 9% | 0.949 | 1.491 | −0.065 |
-| *Human: another expert's rating in force (experiment 11)* | +0.197 | 0.310 | 0.310 | 0% / 43% / 70% / 27% / 16% | 0.690 | 1.102 | – |
+| E2 base + emotion, normalised | **−0.026** | 0.208 | 0.208 | 3% / 38% / 44% / 12% / 7% | 0.946 | 1.521 | −0.083 |
+| E3 emotion only, normalised | **+0.001** | 0.194 | 0.194 | 0% / 38% / 40% / 10% / 9% | 0.949 | 1.491 | −0.065 |
+| *Human: another expert's rating in force (experiment 11a)* | **+0.197** | 0.310 | 0.310 | 0% / 43% / 70% / 27% / 16% | 0.690 | 1.102 | – |
 
 | Comparison | QWK | Macro-F1 | Balanced accuracy | Verdict |
 |---|---|---|---|---|
@@ -192,12 +194,12 @@ would be expected. If not, a gain needs the face to carry the student's state on
 - **The pre-registered E2 − E0 is supported** (+0.061, the interval above 0), but E2 is still below
   chance (QWK −0.026, Spearman −0.083).
 - **It is a correction, not a gain.** Emotion alone gives exactly chance (QWK +0.001), so it carries
-  no self-report signal of its own. The base inputs rank the self-report backwards (experiment 11
-  §5.2), and adding ten uninformative columns dilutes them toward zero. It is the same kind of
-  result as experiment 10's normalisation (from below chance to chance). Macro-F1 and balanced
+  no self-report signal of its own. The base inputs rank the self-report backwards (experiment 11a
+  §3.2), and adding ten uninformative columns dilutes them toward zero. It is the same kind of
+  result as experiment 10b's normalisation (from below chance to chance). Macro-F1 and balanced
   accuracy do not move significantly.
 
-### 4.4 What each column says on its own
+### 3.4 What each column says on its own
 
 Spearman with the rating, one value per entry. "Within student" is change within a session only:
 the mean over student-labeler pairs with at least 10 entries. The six strongest within students, for
@@ -205,7 +207,7 @@ each:
 
 | Experts | Within labeler | Within student | Self-report | Within labeler | Within student |
 |---|---|---|---|---|---|
-| valence (normalised) | +0.019 | +0.016 | sad (normalised) | −0.038 | −0.040 |
+| valence (normalised) | +0.019 | **+0.016** | sad (normalised) | −0.038 | **−0.040** |
 | valence | +0.022 | +0.016 | valence (normalised) | +0.037 | +0.031 |
 | happy | +0.016 | +0.015 | valence | +0.002 | +0.031 |
 | surprise | +0.002 | +0.015 | happy | +0.034 | +0.031 |
@@ -215,14 +217,16 @@ each:
 - **No column moves with the rating by more than 0.04 within a session.** The directions are the
   expected ones (a happier face goes with a higher rating, a sadder one with a lower), most clearly
   in the self-report. But the effects are far smaller than what the experts share with each other
-  (experiment 11: Spearman 0.156 for the other experts' mean).
+  (experiment 11a: Spearman 0.156 for the other experts' mean).
 - **The face share does not matter within a session** (+0.005 for the experts, +0.023 for the
   self-report). Within labeler it is +0.032 for the experts: a difference between students that does
   not carry over to held-out students.
 - **The chosen ridge strengths sit at both ends of the grid,** for E0 too: the inner
   cross-validation has no signal to tune on.
 
-## 5. Conclusion
+---
+
+## 4. Conclusion
 
 - **Facial emotion does not help the experts' ratings.** Raw, it makes the output worse (QWK −0.013
   [−0.023, −0.004]); normalised per student, it changes nothing (−0.004). Emotion alone is at chance
@@ -233,7 +237,7 @@ each:
 - **Within a session, no emotion column relates to the ratings by more than 0.04.** DeepFace's
   emotion is mostly each face's resting level, and its changes do not follow what the experts or
   the students rated.
-- **The ceiling stands:** experiment 11's QWK of about 0.10 on the experts' labels, against 0.138
+- **The ceiling stands:** experiments 11a–11b's QWK of about 0.10 on the experts' labels, against 0.138
   between experts. Body, motion, posture, head pose and now facial emotion all give about the same.
   What the raters respond to is not in any input we have.
 - **Not run:** the other face metadata in DIPSER (desk-camera head pose, the MediaPipe face mesh),

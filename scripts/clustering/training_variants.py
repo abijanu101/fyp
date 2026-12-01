@@ -1,5 +1,5 @@
-"""Three ways of training that might give better 1-5 ratings (experiment 11 follow-up), each against a
-reference that differs from it in one thing only, all with experiment 11's output (per-labeler cut
+"""Three ways of training that might give better 1-5 ratings (experiment 11b), each against a
+reference that differs from it in one thing only, all with experiment 11a's output (per-labeler cut
 points) and scoring:
 
   python -m scripts.clustering.training_variants [--config docs/experiments/10_clustering.json]
@@ -20,7 +20,7 @@ Inputs: the configured base columns (experiment 10's `base` arm), median-imputed
 the training rows. Group split (held-out students). Every model's strength (ridge alpha, ordinal L2)
 is chosen by an inner cross-validation grouped by class session, inside the training groups only,
 on the mean Spearman within labelers. An entry's score is the mean over its rows (cameras); scores
-become ratings by experiment 11's cut points (the held-out group's own scores at each labeler's class
+become ratings by experiment 11a's cut points (the held-out group's own scores at each labeler's class
 shares in the other groups; scripts/analysis/imbalance_variants.cut). The experts' rating 1 is
 merged into 2. Metrics: QWK, macro-F1, balanced accuracy, recall per class, MAE, Spearman of the score.
 

@@ -1,4 +1,4 @@
-"""Do the ratings depend on where a student sits? Experiment 10 follow-up: Appendix C found that the
+"""Do the ratings depend on where a student sits? Experiment 10c §3: experiment 10c §5 found that the
 features carry nothing between students, while the experts agree between students (+0.25 at the
 session level). Per-track normalisation removes seat and distance from the inputs on purpose; this
 asks whether seat is part of what the labelers' between-student judgement holds.

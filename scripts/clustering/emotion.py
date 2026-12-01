@@ -1,5 +1,5 @@
 """Experiment 12: facial emotion as inputs. Does what a student's face shows add to the 1-5 ratings,
-on top of experiment 10's inputs, with experiment 11's output and scoring?
+on top of experiment 10's inputs, with experiment 11a's output and scoring?
 
   python -m scripts.clustering.emotion [--config docs/experiments/12_emotion.json] [--set k=v ...]
          [--boot 1000] [--out outputs/experiments/10_clustering_v2]
@@ -33,7 +33,7 @@ of a camera has the same emotion):
   E1  base + emotion, raw
   E2  base + emotion, normalised per student
   E3  emotion only, normalised                           (context: emotion's own signal)
-Scores become ratings by experiment 11's cut points per labeler; metrics as experiment 11.
+Scores become ratings by experiment 11a's cut points per labeler; metrics as experiment 11a.
 
 Fixed before the run: four primary comparisons, QWK E1 - E0 and E2 - E0 on the experts' labels and
 on the self-report, each at 98.75% (Bonferroni for four); bootstrap over class sessions (1,000),
