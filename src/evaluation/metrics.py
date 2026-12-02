@@ -93,7 +93,7 @@ def rating_metrics(rating: np.ndarray, pred: np.ndarray, tau_att: float, levels:
     `mae_levels` gives the MAE in level steps (1, 3, 5: half the MAE)."""
     from scipy.stats import spearmanr
 
-    from ..labels.interp import rating_levels, round_to_levels
+    from ..labels.interp import is_engaged, level_index, rating_levels, round_to_levels
 
     levels = rating_levels() if levels is None else np.asarray(levels, float)
     step = float(np.diff(levels).min()) if len(levels) > 1 else 1.0
@@ -104,7 +104,8 @@ def rating_metrics(rating: np.ndarray, pred: np.ndarray, tau_att: float, levels:
         return {"n": 0}
     cls = round_to_levels(p, levels)
     yi = round_to_levels(y, levels)
-    yb, pb = (y >= tau_att).astype(int), (cls >= tau_att).astype(int)
+    yb, pb = (y >= tau_att).astype(int), is_engaged(p, tau_att, levels).astype(int)   # truth as entered
+    ci, yii, k = level_index(cls, levels), level_index(yi, levels), np.arange(len(levels))
     both = len(np.unique(yb)) == 2
     varied = np.ptp(p) > EPS and np.ptp(y) > EPS      # a constant averaged over duplicates is not "varied"
     return {
@@ -116,12 +117,12 @@ def rating_metrics(rating: np.ndarray, pred: np.ndarray, tau_att: float, levels:
         "spearman": float(spearmanr(p, y).statistic) if varied else np.nan,
         "c_index": c_index(y, p),
         "accuracy": float(np.mean(cls == yi)),
-        "within_1": float(np.mean(np.abs(cls - yi) <= step)),
-        "macro_f1": float(f1_score(yi, cls, labels=levels, average="macro", zero_division=0)),
+        "within_1": float(np.mean(np.abs(cls - yi) <= step + 1e-9)),
+        "macro_f1": float(f1_score(yii, ci, labels=k, average="macro", zero_division=0)),
         "auc": float(roc_auc_score(yb, p)) if both else np.nan,
         "balanced_acc": float(balanced_accuracy_score(yb, pb)) if both else np.nan,
         "engaged_rate": float(yb.mean()),
         # rows = true rating 1-5 (or level) / not engaged, engaged; columns = predicted (rounded) the same way
-        "confusion": confusion_matrix(yi, cls, labels=levels).tolist(),
+        "confusion": confusion_matrix(yii, ci, labels=k).tolist(),
         "confusion_binary": confusion_matrix(yb, pb, labels=[0, 1]).tolist(),
     }

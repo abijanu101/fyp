@@ -36,8 +36,9 @@ contributor's guide ([`docs/guide/`](docs/guide/README.md)).
 | `data/SCB-ST-Dataset4/SCB5-Handrise-Read-write-2024-9-17/exp/weights/best.pt` | SCB behaviour model (`bfmu` `scb`): hand raising, reading, writing | Hugging Face dataset `wintonYF/SCB-Dataset`, this one checkpoint only |
 | `lib/yolov7/` | WongKinYiu/yolov7 at `a207844`: the model code the SCB checkpoint needs to load | git clone |
 
-SCB checkpoints are third-party pickles; `src/bfmu/yolov7.py` loads them with torch's weights-only
-unpickler restricted to an allowlist of model classes, and refuses anything else. The whole SCB
+SCB checkpoints are third-party pickles; `src/bfmu/yolov7.py` checks the supported checkpoint's
+SHA-256, then loads it with torch's weights-only unpickler restricted to an exact list of the
+classes it uses, and refuses anything else (any other checkpoint needs `allow_unverified=True`). The whole SCB
 dataset (large; other behaviour checkpoints) is `python scripts/downloading/scb.py`; the pipeline
 does not need it.
 
@@ -49,7 +50,7 @@ comes from its FTP server, with the credentials the dataset authors issue, in a 
 repository root (`FTP_USER=...`, `FTP_PASSWORD=...`; git-ignored; never commit it):
 
 ```
-python scripts/downloading/dipser.py                    # context cameras + per-student labels (filters at the top of the file)
+python scripts/downloading/dipser.py                    # context cameras + per-student labels; pipeline scope by default, narrow with --groups/--experiments/--cameras
 python scripts/downloading/validate_dipser_remote.py    # optional: check the local copy against the server
 ```
 
@@ -127,6 +128,7 @@ python -m scripts.data_visualization.inspect_labels    # label distribution, agr
 python -m scripts.data_visualization.check_scb         # SCB behaviour detections on a DIPSER sample (§11 gate)
 python -m scripts.data_visualization.augment_viewer group_01 experiment_03 context_cam_02   # preview augmentations + transformed boxes
 python -m scripts.data_visualization.scb_viewer group_01 experiment_04 context_cam_03   # play a camera with SCB boxes, per-class sliders
+python -m scripts.data_visualization.cluster_viewer group_01 experiment_03 context_cam_01   # play a session with experiment 10's class-relative groups
 ```
 
 The rest are standalone (OpenCV/matplotlib only, run as files):
@@ -147,7 +149,8 @@ python scripts/data_visualization/player.py data/DIPSER/DIPSEER                 
 | `cache/tracks/<hash>/` | frame pass per session: raw tracklets, pixel signals, scene features | detector, tracker, ingestion, scene, pixel-level BFMU |
 | `cache/features/<hash>/` | per session: window rows (Vec + scene, `<session>.csv`) and per-student rows (`<session>.tracks.csv`) | the above + tracklets, BFMU, CFMU, window, aggregation |
 | `cache/detections/` | detections at a low confidence floor and ReID embeddings, for tracker tuning | detector |
-| `results/<hash>.json`, `models/<hash>.joblib` | evaluation and trained models | full config |
+| `results/<run id>.json`, `models/<run id>.joblib`, `predictions/<run id>.csv.gz` | evaluation and trained models | the run id: the full config's hash for a run on every in-scope recording; `<hash>-partial-<inputs>` for a run on part of them (`train_models --partial`, which a partial run must ask for) |
+| `results/curve_<run id>.json` | the exported classroom curve scored against a classroom-level reference (`python -m scripts.analysis.curve_score`) | as above |
 | `plots/<hash>/` | held-out engagement curves (`plot_results`) | full config |
 | `tuning/` | search results with ready-to-paste config patches; detector-threshold scan | — |
 
@@ -156,3 +159,7 @@ runtime. With `--reuse` (development) it skips finished sessions and loads cache
 and tracking then re-run only when their settings change, and window, threshold and BFMU changes
 take seconds. Tuning scripts always use their caches. Every result carries the SHA-256 of the full
 resolved config (excluding `output_dir`, `tuning` and `benchmark`); results from different hashes are never compared.
+Every training result also records its data manifest (in-scope, on-disk and extracted recordings,
+a digest of the extracted inputs), the code commit and the package versions. `train_models` stops if
+in-scope recordings are not extracted, unless `--partial` is passed; the only recordings allowed to
+be absent are the two cameras DIPSER does not have (group 02, experiment 05).

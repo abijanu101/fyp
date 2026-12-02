@@ -1,6 +1,7 @@
 import fractions
 import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -95,8 +96,22 @@ class TestSafeLoader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = f"{d}/bad.pt"
             torch.save({"model": fractions.Fraction(1, 3)}, path)
-            with self.assertRaises(RuntimeError):
+            with self.assertRaisesRegex(RuntimeError, "unexpected globals"):
+                load_yolov7(path, allow_unverified=True)
+
+    def test_refuses_unknown_or_altered_checkpoints(self):
+        import torch
+        from src.bfmu.yolov7 import KNOWN_SHA256
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/other.pt"
+            torch.save({"x": 1}, path)
+            with self.assertRaisesRegex(RuntimeError, "not a known checkpoint"):
                 load_yolov7(path)
+            fake = Path(d) / next(iter(KNOWN_SHA256))                      # right name, wrong bytes
+            fake.parent.mkdir(parents=True)
+            torch.save({"x": 1}, fake)
+            with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+                load_yolov7(fake)
 
 
 if __name__ == "__main__":

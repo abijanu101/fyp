@@ -39,5 +39,8 @@ class ContextGate:
         return out
 
 
-for _name in CLASSIFIERS:
+# Only probability-producing classifiers can gate (predict_proba): regressors such as
+# knn_regression stay available to the engagement experts but are not gates.
+PROBABILISTIC = [n for n in CLASSIFIERS if hasattr(CLASSIFIERS[n](0), "predict_proba")]
+for _name in PROBABILISTIC:
     GATES.register(_name)(partial(ContextGate, _name))

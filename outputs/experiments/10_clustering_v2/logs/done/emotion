@@ -1,0 +1,1 @@
+{"key": "3f1b5ca562d8cecf", "cmd": ["scripts.clustering.emotion", "--config", "docs/experiments/12_emotion.json", "--out", "outputs\\experiments\\10_clustering_v2"], "finished": "2026-11-29 01:20:56", "minutes": 4.9}

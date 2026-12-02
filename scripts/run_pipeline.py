@@ -30,6 +30,7 @@ from src.core.types import SessionKey
 from src.datasets import DipserIndex
 from src.ingestion import aug_tag, sample_augmentation
 from src.output import write_graph_json, write_graph_png, write_manifest
+from src.output.graph import coverage
 
 
 def parse_sets(pairs: list[str]) -> dict:
@@ -126,9 +127,11 @@ def cmd_infer(cfg: dict, zip_path: str, models_path: str, out_dir: str) -> None:
     write_graph_json(records, out)
     if records:
         write_graph_png(records, out, cfg["output"]["smooth_windows"])
+    cov = coverage(records)
     write_manifest({**feats.manifest, "config": cfg, "models": models_path,
-                    "label_offset_s": cfg["labels"]["offset_s"]}, out)
-    print(f"wrote {len(records)} windows to {out}")
+                    "label_offset_s": cfg["labels"]["offset_s"], "coverage": cov,
+                    **({} if records else {"empty_reason": "recording shorter than one window"})}, out)
+    print(f"wrote {len(records)} windows to {out} ({cov['observed_share']:.0%} with a visible student)")
 
 
 def main() -> None:

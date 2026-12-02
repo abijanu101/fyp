@@ -20,6 +20,8 @@ import argparse
 import json
 from pathlib import Path
 
+from src.core import jsonio
+
 import numpy as np
 
 METRICS = ("mae", "rmse", "pred_sd", "sd_ratio", "pearson", "calib_ratio", "share_pred_3", "auc", "spearman",
@@ -39,7 +41,7 @@ def resolve(path: str, folder: str = "outputs/results") -> str:
 
 
 def load(path: str) -> dict:
-    r = json.loads(Path(path).read_text(encoding="utf-8"))
+    r = jsonio.loads(Path(path).read_text(encoding="utf-8"))
     if r.get("mode") != "per_labeler":
         raise SystemExit(f"{path}: not a per-labeler results file")
     return r
@@ -50,7 +52,7 @@ def newest(folder: str, scope: str) -> str:
     found = []
     for f in Path(folder).glob("*.json"):
         try:
-            r = json.loads(f.read_text(encoding="utf-8"))
+            r = jsonio.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if r.get("mode") == "per_labeler" and r.get("labelers", "per_labeler") == "per_labeler" \

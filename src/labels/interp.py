@@ -147,3 +147,18 @@ def round_to_levels(r: np.ndarray | float, levels: np.ndarray | None = None) -> 
     tie = np.where(best, np.abs(levels - 3)[None, :], np.inf)      # among the nearest: closest to 3
     out = np.where(np.isnan(flat), np.nan, levels[tie.argmin(axis=1)]).reshape(a.shape)
     return out[()] if out.ndim == 0 else out
+
+
+def is_engaged(rating: np.ndarray | float, tau_att: float, levels: np.ndarray | None = None) -> np.ndarray:
+    """The one engaged decision, for evaluation and the exported graph alike: the rating rounded to
+    the nearest level (round_to_levels; halves toward 3), then >= tau_att. A prediction of 3.8 with
+    tau_att 4 rounds to 4 and is engaged. NaN is not engaged."""
+    r = round_to_levels(np.asarray(rating, float), levels)
+    return np.asarray(np.nan_to_num(r, nan=-np.inf) >= tau_att)
+
+
+def level_index(r: np.ndarray, levels: np.ndarray) -> np.ndarray:
+    """Integer index (0..K-1) of each value's nearest level: class labels for F1 and confusion
+    matrices, which reject non-integer levels such as 2.333 (a four-group collapse)."""
+    levels = np.asarray(levels, float)
+    return np.abs(np.asarray(r, float).reshape(-1)[:, None] - levels[None, :]).argmin(axis=1)

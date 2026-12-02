@@ -4,9 +4,11 @@ The SCB authors publish YOLOv7 checkpoints, which pickle YOLOv7's own module cla
 official repo (lib/yolov7, pinned commit) must be importable. Only its model definitions are
 used; letterboxing and NMS are done here with OpenCV/torchvision.
 
-Safe loading: checkpoints are third-party pickles. They are scanned for the globals they
-reference (without unpickling), refused if any global falls outside ALLOWED, and then loaded
-with torch's weights_only unpickler restricted to exactly those globals, so a tampered file
+Safe loading: checkpoints are third-party pickles. The supported checkpoint's SHA-256 is checked
+first (KNOWN_SHA256; any other file is refused unless the caller passes allow_unverified=True).
+The file is then scanned for the globals it references (without unpickling), refused if any is not
+in ALLOWED (an exact list of the classes the supported checkpoint uses, not module prefixes), and
+loaded with torch's weights_only unpickler restricted to exactly those globals, so a tampered file
 cannot execute code.
 """
 
@@ -25,9 +27,43 @@ import cv2
 import numpy as np
 
 YOLOV7_REPO = Path(__file__).resolve().parents[2] / "lib" / "yolov7"
-ALLOWED = ("models.common.", "models.yolo.", "models.experimental.", "torch.nn.modules.",
-           "numpy.core.multiarray._reconstruct", "numpy.dtype", "numpy.ndarray",
-           "numpy.dtypes.", "collections.OrderedDict")
+# The globals the supported SCB checkpoint references (torch.serialization.get_unsafe_globals_in_checkpoint),
+# exactly; module classes only, no functions beyond numpy's array rebuild.
+ALLOWED = frozenset({
+    "models.common.Concat", "models.common.Conv", "models.common.MP", "models.common.RepConv",
+    "models.common.SPPCSPC", "models.yolo.Detect", "models.yolo.Model",
+    "torch.nn.modules.activation.SiLU", "torch.nn.modules.batchnorm.BatchNorm2d",
+    "torch.nn.modules.container.ModuleList", "torch.nn.modules.container.Sequential",
+    "torch.nn.modules.conv.Conv2d", "torch.nn.modules.pooling.MaxPool2d",
+    "torch.nn.modules.upsampling.Upsample",
+    "numpy.core.multiarray._reconstruct", "numpy.dtype", "numpy.ndarray", "collections.OrderedDict"})
+# SHA-256 of the supported checkpoint (Hugging Face wintonYF/SCB-Dataset,
+# SCB5-Handrise-Read-write-2024-9-17/exp/weights/best.pt; scripts/setup.py downloads it)
+KNOWN_SHA256 = {"SCB5-Handrise-Read-write-2024-9-17/exp/weights/best.pt":
+                "1f93f151286b21c89338fb8e229b218c5b1d061cc7361c042aca6d416a415857"}
+
+
+def sha256(path: str | Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_checkpoint(weights: str | Path, allow_unverified: bool = False) -> None:
+    """Raise unless `weights` is a known checkpoint with the expected digest (or allow_unverified)."""
+    p = Path(weights).as_posix()
+    known = [d for k, d in KNOWN_SHA256.items() if p.endswith(k)]
+    if not known:
+        if allow_unverified:
+            return
+        raise RuntimeError(f"refusing to load {weights}: not a known checkpoint (KNOWN_SHA256); "
+                           f"pass allow_unverified=True only for a file you trust")
+    got = sha256(weights)
+    if got != known[0]:
+        raise RuntimeError(f"refusing to load {weights}: SHA-256 {got} differs from the expected {known[0]}")
 
 
 def _resolve(name: str):
@@ -37,15 +73,16 @@ def _resolve(name: str):
     return getattr(importlib.import_module(module), attr)
 
 
-def load_yolov7(weights: str | Path, repo: str | Path = YOLOV7_REPO):
+def load_yolov7(weights: str | Path, repo: str | Path = YOLOV7_REPO, allow_unverified: bool = False):
     import torch
+    verify_checkpoint(weights, allow_unverified)
     repo = str(Path(repo).resolve())
     if not Path(repo, "models", "yolo.py").is_file():
         raise FileNotFoundError(f"YOLOv7 repo not found at {repo} (git clone https://github.com/WongKinYiu/yolov7)")
     if repo not in sys.path:
         sys.path.insert(0, repo)
     names = torch.serialization.get_unsafe_globals_in_checkpoint(str(weights))
-    bad = [n for n in names if not n.startswith(ALLOWED)]
+    bad = [n for n in names if n not in ALLOWED]
     if bad:
         raise RuntimeError(f"refusing to load {weights}: unexpected globals {bad}")
     # numpy 2 rebuilds a pickled numpy.dtype as a numpy.dtypes.<X>DType instance; those classes
@@ -60,12 +97,12 @@ def load_yolov7(weights: str | Path, repo: str | Path = YOLOV7_REPO):
 
 class Yolov7Detector:
     def __init__(self, weights: str, conf: float = 0.25, iou: float = 0.45, imgsz: int = 640,
-                 device: str | None = None, half: bool = True):
+                 device: str | None = None, half: bool = True, allow_unverified: bool = False):
         import torch
         self.torch = torch
         self.device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
         self.half = half and self.device != "cpu"
-        model = load_yolov7(weights).to(self.device)
+        model = load_yolov7(weights, allow_unverified=allow_unverified).to(self.device)
         self.model = model.half() if self.half else model
         self.names = [str(n) for n in model.names]
         self.stride = int(model.stride.max())

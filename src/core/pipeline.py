@@ -134,8 +134,12 @@ class Pipeline:
             v, rows = self.aggregator.aggregate_with_tracks(w, tracklets, fps, st.frame_wh)
             vec.append(v)
             track_rows += [{"window": i, **r} for r in rows]
-        scene = [self.scene.window_features([st.scene_rows[i] for i in frames_in(st.frame_t, w)])
-                 for w in windows]
+        ft = np.asarray(st.frame_t, float)
+        if len(ft) < 2 or np.all(np.diff(ft) >= 0):              # ascending: binary search per window
+            bounds = np.searchsorted(ft, [[w.t_start, w.t_end] for w in windows], side="left") if windows else []
+            scene = [self.scene.window_features(st.scene_rows[int(a):int(b)]) for a, b in bounds]
+        else:
+            scene = [self.scene.window_features([st.scene_rows[i] for i in frames_in(ft, w)]) for w in windows]
         return vec, track_rows, scene
 
     def features(self, st: SessionTrack) -> SessionFeatures:
@@ -159,21 +163,39 @@ class Pipeline:
     # ------------------------------------------------------------------ stages 7-9
     def predict(self, feats: SessionFeatures, models: dict) -> list[dict]:
         """models: bundle saved by scripts/train_models.py (gate, mixture, aggregation mode, columns)."""
+        from ..experts.columns import track_inputs
+        from ..labels.interp import rating_levels
+
         df = to_frame(feats)
-        X_gate = df.reindex(columns=models["gate_cols"]).to_numpy(float)
+        if df.empty:                                   # shorter than one window: nothing to rate
+            return []
         classes = self.cfg["classes"]
+        if models.get("classes") is not None and list(models["classes"]) != list(classes):
+            raise ValueError(f"model context classes {models['classes']} differ from config classes {classes}")
+        missing = [c for c in models["gate_cols"] if c not in df.columns]
+        if missing:
+            raise ValueError(f"window table lacks {len(missing)} gate input columns the model was trained on, "
+                             f"e.g. {missing[:5]}: features extracted with a different config?")
+        tracks = track_inputs(to_track_frame(feats), models["row_cols"], "window")   # as held-out evaluation
+        absent = [c for c in models["row_cols"] if c.startswith(TRACK_PREFIX) and len(tracks) and c not in tracks.columns]
+        if absent:
+            import warnings
+            warnings.warn(f"{len(absent)} per-student input columns are absent here and will be imputed, "
+                          f"e.g. {absent[:5]}")
+        X_gate = df.reindex(columns=models["gate_cols"]).to_numpy(float)
         g = models["gate"].predict_proba(X_gate)
         if models.get("kind") == "per_labeler":                  # one model per labeler (targets.md §7)
             from ..experts.per_labeler import window_curves
             from ..output import build_rating_graph
             out = self.cfg["output"]
-            X, _, window = late_rows(df, to_track_frame(feats), context=False, cols=models["row_cols"])
+            X, _, window = late_rows(df, tracks, context=False, cols=models["row_cols"])
             final, curves = window_curves(models["model"], X, g[window], window, len(df),
                                           out["prediction"], float(out["majority_resolution"]))
             return build_rating_graph(feats.windows, g, classes, final, curves,
-                                      df[VEC_PREFIX + "n_tracks"].to_numpy(), models["tau_att"], out["prediction"])
+                                      df[VEC_PREFIX + "n_tracks"].to_numpy(), models["tau_att"], out["prediction"],
+                                      levels=rating_levels(self.cfg["labels"].get("collapse")))
         if models["aggregate"] == "late":
-            X, _, window = late_rows(df, to_track_frame(feats), context=False, cols=models["row_cols"])
+            X, _, window = late_rows(df, tracks, context=False, cols=models["row_cols"])
         else:
             X, _, window = early_rows(df, models["row_cols"])
         rows = EngagementRows(X, models["row_cols"], window, np.zeros(len(window)), np.zeros(len(window)))
