@@ -1,0 +1,203 @@
+{
+  "experiment": "FYP Seat Crops Visual GRU",
+  "split": "random",
+  "settings": {
+    "dataset": "outputs\\frag\\data\\fyp_seat_crops.parquet",
+    "features": "outputs\\frag\\data\\clip_vitl14_features\\ALL_clip_vitl14_frame_features.npy",
+    "index": "outputs\\frag\\data\\clip_vitl14_features\\ALL_clip_vitl14_frame_index.parquet",
+    "split": "random",
+    "seeds": [
+      42
+    ],
+    "epochs": 3,
+    "patience": 7,
+    "batch_size": 32,
+    "bootstrap_runs": 100,
+    "results_dir": "outputs\\frag\\results",
+    "models_dir": "outputs\\frag\\models",
+    "device": "cuda",
+    "quiet": true
+  },
+  "constants": {
+    "sequence_length": 10,
+    "max_missing": 9,
+    "attention_bins": [
+      1,
+      2,
+      2.5,
+      3,
+      3.5,
+      5
+    ],
+    "weight_alpha": 0.5,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "split_seed": 42,
+    "val_fraction_logo": 0.15,
+    "loss": "weighted MSE",
+    "early_stopping": "validation RMSE"
+  },
+  "data": {
+    "dataset_rows": 86008,
+    "crops_without_feature": 0,
+    "sequences": 83330,
+    "subjects": 57,
+    "seconds_missing_crop": 0.0828259140253067
+  },
+  "split_description": [
+    {
+      "fold": "random",
+      "split": "train",
+      "sequences": 55130,
+      "subjects": 39,
+      "groups": [
+        "group_01",
+        "group_02",
+        "group_03"
+      ],
+      "target_mean": 2.8626111010339197,
+      "visual_missing_rate": 0.06444767117500305
+    },
+    {
+      "fold": "random",
+      "split": "val",
+      "sequences": 14489,
+      "subjects": 9,
+      "groups": [
+        "group_01",
+        "group_02",
+        "group_03"
+      ],
+      "target_mean": 2.848781834495134,
+      "visual_missing_rate": 0.044482022523880005
+    },
+    {
+      "fold": "random",
+      "split": "test",
+      "sequences": 13711,
+      "subjects": 9,
+      "groups": [
+        "group_01",
+        "group_02",
+        "group_03"
+      ],
+      "target_mean": 2.823080008752097,
+      "visual_missing_rate": 0.06763911992311478
+    }
+  ],
+  "seed_summary": [
+    {
+      "metric": "test_mae",
+      "mean": 0.30469151333014644,
+      "std": null,
+      "min": 0.30469151333014644,
+      "median": 0.30469151333014644,
+      "max": 0.30469151333014644
+    },
+    {
+      "metric": "test_rmse",
+      "mean": 0.395550543428909,
+      "std": null,
+      "min": 0.395550543428909,
+      "median": 0.395550543428909,
+      "max": 0.395550543428909
+    },
+    {
+      "metric": "test_r2",
+      "mean": -0.30061098984216383,
+      "std": null,
+      "min": -0.30061098984216383,
+      "median": -0.30061098984216383,
+      "max": -0.30061098984216383
+    },
+    {
+      "metric": "test_qwk_rounded",
+      "mean": 0.03781670025680628,
+      "std": null,
+      "min": 0.03781670025680628,
+      "median": 0.03781670025680628,
+      "max": 0.03781670025680628
+    },
+    {
+      "metric": "test_one_off_accuracy",
+      "mean": 0.9965720953978557,
+      "std": null,
+      "min": 0.9965720953978557,
+      "median": 0.9965720953978557,
+      "max": 0.9965720953978557
+    }
+  ],
+  "reference": [
+    {
+      "model": "train-mean constant baseline",
+      "n_samples": 13711,
+      "mae": 0.27160553423940387,
+      "rmse": 0.3490847938637689,
+      "r2": -0.012990356725705476,
+      "tolerant_accuracy": 0.6065203121581212,
+      "tolerance": 0.15,
+      "one_off_accuracy": 1.0,
+      "binary_threshold": 3.0,
+      "binary_accuracy": 0.5725330026985632,
+      "binary_f1": 0.0,
+      "binary_roc_auc": 0.5,
+      "true_mean": 2.823080008752097,
+      "pred_mean": 2.8626111010339197,
+      "qwk_rounded": 0.0
+    },
+    {
+      "model": "1-seed prediction ensemble (diagnostic)",
+      "n_samples": 13711,
+      "mae": 0.30469151333014644,
+      "rmse": 0.395550543428909,
+      "r2": -0.30061098984216383,
+      "tolerant_accuracy": 0.32419225439428195,
+      "tolerance": 0.15,
+      "one_off_accuracy": 0.9965720953978557,
+      "binary_threshold": 3.0,
+      "binary_accuracy": 0.6052074976296404,
+      "binary_f1": 0.2594062115200438,
+      "binary_roc_auc": 0.5601193031340709,
+      "true_mean": 2.823080008752097,
+      "pred_mean": 2.7575816829063187,
+      "qwk_rounded": 0.03781670025680628
+    }
+  ],
+  "code_commit": "e3048d13c586bb9914a1d618bb03bede450c6751",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.9.0+cu126",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "histories": {
+    "visual_gru_random_random_seed42": [
+      {
+        "epoch": 1,
+        "train_loss": 0.28702505898904607,
+        "train_mae": 0.3772047460079193,
+        "train_rmse": 0.49853017926216125,
+        "val_mae": 0.28414870616655613,
+        "val_rmse": 0.3641119621495739
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.19896263619252436,
+        "train_mae": 0.3319658935070038,
+        "train_rmse": 0.42061394453048706,
+        "val_mae": 0.2848579840956617,
+        "val_rmse": 0.35644766585110144
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.1850942719513707,
+        "train_mae": 0.31877660751342773,
+        "train_rmse": 0.4063674211502075,
+        "val_mae": 0.2804869348460312,
+        "val_rmse": 0.35804259518062287
+      }
+    ]
+  },
+  "seconds": 35.8
+}

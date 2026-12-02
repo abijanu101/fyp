@@ -201,6 +201,20 @@ def choose_cameras(boxes: dict[str, dict[str, dict]], cameras: list[str], mode: 
 # ----------------------------------------------------------------------------- one camera session
 
 
+def read_frame(zf: zipfile.ZipFile, member: str) -> Image.Image | None:
+    """The frame as RGB, or None if it cannot be decoded: DIPSER contains empty (0-byte) PNGs
+    (see src/ingestion/source.py), and a damaged one would stop the whole run."""
+    try:
+        data = zf.read(member)
+        if not data:
+            return None
+        image = Image.open(io.BytesIO(data))
+        image.load()
+        return image.convert("RGB")
+    except (OSError, ValueError, zipfile.BadZipFile):   # PIL's UnidentifiedImageError is an OSError
+        return None
+
+
 def process_camera(job: dict) -> dict:
     """Crop every chosen subject from one camera ZIP; return rows and per-subject problems."""
     zip_path = Path(job["zip_path"])
@@ -214,8 +228,12 @@ def process_camera(job: dict) -> dict:
             return {"rows": [], "problems": [{"camera_zip": str(zip_path), "reason": "no frames"}],
                     "frames_total": 0, "frames_selected": 0, "unparsable_frames": bad}
 
-        with Image.open(io.BytesIO(zf.read(selected["member"].iloc[0]))) as first:
-            size = first.size
+        first = next((im for im in (read_frame(zf, m) for m in selected["member"]) if im is not None), None)
+        if first is None:
+            return {"rows": [], "problems": [{"camera_zip": str(zip_path), "reason": "no readable frame"}],
+                    "frames_total": int(len(frames)), "frames_selected": int(len(selected)),
+                    "unparsable_frames": bad}
+        size = first.size
 
         subjects = {}
         for subject, box in job["subjects"].items():
@@ -235,7 +253,11 @@ def process_camera(job: dict) -> dict:
             out_paths = {s: out_dir / f"{stem}.{ext}" for s, (_, out_dir, _, _) in subjects.items()}
             to_write = [s for s, p in out_paths.items() if not (job["skip_existing"] and p.is_file())]
             if to_write:
-                image = Image.open(io.BytesIO(zf.read(frame["member"]))).convert("RGB")
+                image = read_frame(zf, frame["member"])
+                if image is None:
+                    problems.append({"camera_zip": str(zip_path), "frame": frame["member"],
+                                     "reason": "frame cannot be decoded (empty or damaged image); frame skipped"})
+                    continue
                 if image.size != size:
                     problems.append({"camera_zip": str(zip_path), "frame": frame["member"],
                                      "reason": f"frame size {image.size} differs from {size}; frame skipped"})

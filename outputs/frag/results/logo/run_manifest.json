@@ -1,0 +1,321 @@
+{
+  "experiment": "FYP Seat Crops Visual GRU",
+  "split": "logo",
+  "settings": {
+    "dataset": "outputs\\frag\\data\\fyp_seat_crops.parquet",
+    "features": "outputs\\frag\\data\\clip_vitl14_features\\ALL_clip_vitl14_frame_features.npy",
+    "index": "outputs\\frag\\data\\clip_vitl14_features\\ALL_clip_vitl14_frame_index.parquet",
+    "split": "logo",
+    "seeds": [
+      42
+    ],
+    "epochs": 3,
+    "patience": 7,
+    "batch_size": 32,
+    "bootstrap_runs": 100,
+    "results_dir": "outputs\\frag\\results",
+    "models_dir": "outputs\\frag\\models",
+    "device": "cuda",
+    "quiet": true
+  },
+  "constants": {
+    "sequence_length": 10,
+    "max_missing": 9,
+    "attention_bins": [
+      1,
+      2,
+      2.5,
+      3,
+      3.5,
+      5
+    ],
+    "weight_alpha": 0.5,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "split_seed": 42,
+    "val_fraction_logo": 0.15,
+    "loss": "weighted MSE",
+    "early_stopping": "validation RMSE"
+  },
+  "data": {
+    "dataset_rows": 86008,
+    "crops_without_feature": 0,
+    "sequences": 83330,
+    "subjects": 57,
+    "seconds_missing_crop": 0.0828259140253067
+  },
+  "split_description": [
+    {
+      "fold": "group_01",
+      "split": "train",
+      "sequences": 41884,
+      "subjects": 31,
+      "groups": [
+        "group_02",
+        "group_03"
+      ],
+      "target_mean": 2.9387236176105436,
+      "visual_missing_rate": 0.06676296144723892
+    },
+    {
+      "fold": "group_01",
+      "split": "val",
+      "sequences": 8530,
+      "subjects": 6,
+      "groups": [
+        "group_02",
+        "group_03"
+      ],
+      "target_mean": 2.934730363423212,
+      "visual_missing_rate": 0.1151348203420639
+    },
+    {
+      "fold": "group_01",
+      "split": "test",
+      "sequences": 32916,
+      "subjects": 20,
+      "groups": [
+        "group_01"
+      ],
+      "target_mean": 2.7245184712601773,
+      "visual_missing_rate": 0.04090715944766998
+    },
+    {
+      "fold": "group_02",
+      "split": "train",
+      "sequences": 46591,
+      "subjects": 31,
+      "groups": [
+        "group_01",
+        "group_03"
+      ],
+      "target_mean": 2.840307140864115,
+      "visual_missing_rate": 0.07426326721906662
+    },
+    {
+      "fold": "group_02",
+      "split": "val",
+      "sequences": 8129,
+      "subjects": 5,
+      "groups": [
+        "group_01",
+        "group_03"
+      ],
+      "target_mean": 2.7857054988313448,
+      "visual_missing_rate": 0.05470537766814232
+    },
+    {
+      "fold": "group_02",
+      "split": "test",
+      "sequences": 28610,
+      "subjects": 21,
+      "groups": [
+        "group_02"
+      ],
+      "target_mean": 2.894835721775603,
+      "visual_missing_rate": 0.04264942184090614
+    },
+    {
+      "fold": "group_03",
+      "split": "train",
+      "sequences": 52345,
+      "subjects": 35,
+      "groups": [
+        "group_01",
+        "group_02"
+      ],
+      "target_mean": 2.808873817938676,
+      "visual_missing_rate": 0.042817842215299606
+    },
+    {
+      "fold": "group_03",
+      "split": "val",
+      "sequences": 9181,
+      "subjects": 6,
+      "groups": [
+        "group_01",
+        "group_02"
+      ],
+      "target_mean": 2.7743165232545475,
+      "visual_missing_rate": 0.035442762076854706
+    },
+    {
+      "fold": "group_03",
+      "split": "test",
+      "sequences": 21804,
+      "subjects": 16,
+      "groups": [
+        "group_03"
+      ],
+      "target_mean": 2.9947486699688133,
+      "visual_missing_rate": 0.11732709407806396
+    }
+  ],
+  "seed_summary": [
+    {
+      "metric": "test_mae",
+      "mean": 0.3479616409931437,
+      "std": null,
+      "min": 0.3479616409931437,
+      "median": 0.3479616409931437,
+      "max": 0.3479616409931437
+    },
+    {
+      "metric": "test_rmse",
+      "mean": 0.4334652965256195,
+      "std": null,
+      "min": 0.4334652965256195,
+      "median": 0.4334652965256195,
+      "max": 0.4334652965256195
+    },
+    {
+      "metric": "test_r2",
+      "mean": -0.4710115457505535,
+      "std": null,
+      "min": -0.4710115457505535,
+      "median": -0.4710115457505535,
+      "max": -0.4710115457505535
+    },
+    {
+      "metric": "test_qwk_rounded",
+      "mean": -0.027625968303094828,
+      "std": null,
+      "min": -0.027625968303094828,
+      "median": -0.027625968303094828,
+      "max": -0.027625968303094828
+    },
+    {
+      "metric": "test_one_off_accuracy",
+      "mean": 0.9931717268690747,
+      "std": null,
+      "min": 0.9931717268690747,
+      "median": 0.9931717268690747,
+      "max": 0.9931717268690747
+    }
+  ],
+  "reference": [
+    {
+      "model": "train-mean constant baseline",
+      "n_samples": 83330,
+      "mae": 0.29957930723458576,
+      "rmse": 0.37886272345968686,
+      "r2": -0.12375378754425848,
+      "tolerant_accuracy": 0.2514460578423137,
+      "tolerance": 0.15,
+      "one_off_accuracy": 0.9999879995199809,
+      "binary_threshold": 3.0,
+      "binary_accuracy": 0.5403816152646106,
+      "binary_f1": 0.0,
+      "binary_roc_auc": 0.36048457048361726,
+      "true_mean": 2.8537021480859233,
+      "pred_mean": 2.870957621789582,
+      "qwk_rounded": 0.0
+    },
+    {
+      "model": "1-seed prediction ensemble (diagnostic)",
+      "n_samples": 83330,
+      "mae": 0.3479616409931437,
+      "rmse": 0.4334652965256195,
+      "r2": -0.4710115457505535,
+      "tolerant_accuracy": 0.26011040441617667,
+      "tolerance": 0.15,
+      "one_off_accuracy": 0.9931717268690747,
+      "binary_threshold": 3.0,
+      "binary_accuracy": 0.5295331813272531,
+      "binary_f1": 0.277079107505071,
+      "binary_roc_auc": 0.4327526569174366,
+      "true_mean": 2.8537021480859233,
+      "pred_mean": 2.8270327992790047,
+      "qwk_rounded": -0.027625968303094828
+    }
+  ],
+  "code_commit": "e3048d13c586bb9914a1d618bb03bede450c6751",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.9.0+cu126",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "histories": {
+    "visual_gru_logo_group_01_seed42": [
+      {
+        "epoch": 1,
+        "train_loss": 0.31698504309443865,
+        "train_mae": 0.3863039016723633,
+        "train_rmse": 0.518376350402832,
+        "val_mae": 0.272548875300015,
+        "val_rmse": 0.3494926834561133
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.20721610610475058,
+        "train_mae": 0.3345450758934021,
+        "train_rmse": 0.4248025417327881,
+        "val_mae": 0.2613611003019326,
+        "val_rmse": 0.33460356586676343
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.19280439340050573,
+        "train_mae": 0.3238341212272644,
+        "train_rmse": 0.41144508123397827,
+        "val_mae": 0.2648913807214914,
+        "val_rmse": 0.3394180779093089
+      }
+    ],
+    "visual_gru_logo_group_02_seed42": [
+      {
+        "epoch": 1,
+        "train_loss": 0.2897816448892047,
+        "train_mae": 0.3790662884712219,
+        "train_rmse": 0.5024808645248413,
+        "val_mae": 0.33909911844823937,
+        "val_rmse": 0.40976221821171116
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.19464041497609527,
+        "train_mae": 0.3283059597015381,
+        "train_rmse": 0.41605231165885925,
+        "val_mae": 0.362566892651119,
+        "val_rmse": 0.44499490208272846
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.17578620521945285,
+        "train_mae": 0.3142118752002716,
+        "train_rmse": 0.3991117775440216,
+        "val_mae": 0.3296811983057135,
+        "val_rmse": 0.41181371154123786
+      }
+    ],
+    "visual_gru_logo_group_03_seed42": [
+      {
+        "epoch": 1,
+        "train_loss": 0.28127544140101646,
+        "train_mae": 0.37247195839881897,
+        "train_rmse": 0.49302148818969727,
+        "val_mae": 0.2385827713627634,
+        "val_rmse": 0.307649549685044
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.2020592176079896,
+        "train_mae": 0.33159178495407104,
+        "train_rmse": 0.4213753938674927,
+        "val_mae": 0.2833509966901491,
+        "val_rmse": 0.35419139984925185
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.18387490157994343,
+        "train_mae": 0.3169806897640228,
+        "train_rmse": 0.40405747294425964,
+        "val_mae": 0.2599430270683738,
+        "val_rmse": 0.3316385848938999
+      }
+    ]
+  },
+  "seconds": 83.4
+}

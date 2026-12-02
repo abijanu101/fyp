@@ -1,0 +1,2 @@
+seed,test_n_samples,test_mae,test_rmse,test_r2,test_tolerant_accuracy,test_tolerance,test_one_off_accuracy,test_binary_threshold,test_binary_accuracy,test_binary_f1,test_binary_roc_auc,test_true_mean,test_pred_mean,test_qwk_rounded
+42,83330,0.3479616409931437,0.4334652965256195,-0.4710115457505535,0.26011040441617667,0.15,0.9931717268690747,3.0,0.5295331813272531,0.277079107505071,0.4327526569174366,2.8537021480859233,2.8270327992790047,-0.027625968303094828

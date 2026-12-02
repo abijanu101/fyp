@@ -1,0 +1,4 @@
+fold,split,sequences,subjects,groups,target_mean,visual_missing_rate
+random,train,55130,39,"['group_01', 'group_02', 'group_03']",2.8626111010339197,0.06444767117500305
+random,val,14489,9,"['group_01', 'group_02', 'group_03']",2.848781834495134,0.044482022523880005
+random,test,13711,9,"['group_01', 'group_02', 'group_03']",2.823080008752097,0.06763911992311478
