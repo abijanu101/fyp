@@ -14,7 +14,9 @@
     4. run the frag unit tests
     5. crop every annotated student, one frame per second      -> outputs/frag/data/
     6. CLIP ViT-L/14 features of every crop                     -> outputs/frag/data/clip_vitl14_features/
-    7. train and evaluate the visual GRU, LOGO and random split -> outputs/frag/results/, outputs/frag/models/
+    7. train and evaluate the visual GRU: LOGO and random split, weighted and unweighted loss
+                                                                -> outputs/frag/results/, outputs/frag/models/
+    8. compare the two loss arms and the train-mean baseline    -> outputs/frag/results/comparison_<split>.csv
 
   A full log goes to outputs/frag/logs/.
 
@@ -22,6 +24,9 @@
   A short trial: one seed, 3 epochs, 100 bootstrap draws. Use it first to check everything runs.
 .PARAMETER Split
   logo, random or both (default both).
+.PARAMETER Loss
+  weighted (the Thesis's bin-weighted MSE), unweighted (plain MSE) or both (default both).
+  Both arms are fixed in advance and both are reported by step 8; neither is picked on test results.
 .PARAMETER Workers
   Worker processes for cropping and CLIP loading (default 4).
 .PARAMETER Force
@@ -36,6 +41,7 @@
 param(
     [switch]$Quick,
     [ValidateSet("logo", "random", "both")][string]$Split = "both",
+    [ValidateSet("weighted", "unweighted", "both")][string]$Loss = "both",
     [int]$Workers = 4,
     [switch]$Force,
     [switch]$SetupOnly,
@@ -65,7 +71,7 @@ function Invoke-Checked([string]$what, [scriptblock]$block) {
 }
 
 # ---------------------------------------------------------------- 1. conda and the environment
-Write-Step "1/7 conda environment '$EnvName'"
+Write-Step "1/8 conda environment '$EnvName'"
 if (-not $CondaExe) {
     $cmd = Get-Command conda.exe -ErrorAction SilentlyContinue
     if ($cmd) { $CondaExe = $cmd.Source }
@@ -111,7 +117,7 @@ Invoke-Checked "python check" { & $Py -c "import sys, torch; print('Python', sys
 if ($LASTEXITCODE -eq 3) { Write-Host "WARNING: no CUDA GPU visible to torch; CLIP and training will run on the CPU (slow)." -ForegroundColor Yellow }
 
 # ---------------------------------------------------------------- 2. packages
-Write-Step "2/7 packages (ftfy, regex, pyarrow, tqdm, OpenAI CLIP)"
+Write-Step "2/8 packages (ftfy, regex, pyarrow, tqdm, OpenAI CLIP)"
 Invoke-Checked "pip install" { & $Py -m pip install --disable-pip-version-check -q ftfy regex pyarrow tqdm }
 & $Py -c "import clip" 2>$null
 if ($LASTEXITCODE -ne 0) {
@@ -130,7 +136,7 @@ if ($LASTEXITCODE -ne 0) {
 & $Py -c "import torch; print('torch still', torch.__version__)"
 
 # ---------------------------------------------------------------- 3. data
-Write-Step "3/7 DIPSER data"
+Write-Step "3/8 DIPSER data"
 $Dipser = Join-Path $Root "data\DIPSER"
 $zips = @(Get-ChildItem -Path (Join-Path $Dipser "DIPSEER") -Filter "context_cam_*.zip" -Recurse -ErrorAction SilentlyContinue)
 if ($zips.Count -eq 0) {
@@ -146,7 +152,7 @@ Write-Host ("camera ZIPs on disk: " + $zips.Count)
 if (-not (Test-Path (Join-Path $Dipser "abi_labels"))) { Stop-Run "data\DIPSER\abi_labels is missing (it is in the repository)" }
 
 # ---------------------------------------------------------------- 4. tests
-Write-Step "4/7 unit tests"
+Write-Step "4/8 unit tests"
 Invoke-Checked "unit tests" { & $Py -m unittest tests.test_frag }
 if ($SetupOnly) {
     Write-Host ""; Write-Host "Setup done (-SetupOnly). Log: $Log" -ForegroundColor Green
@@ -155,13 +161,13 @@ if ($SetupOnly) {
 }
 
 # ---------------------------------------------------------------- 5. crops
-Write-Step "5/7 seat crops"
+Write-Step "5/8 seat crops"
 $cropArgs = @("-m", "frag.seat_crops", "--num-workers", "$Workers")
 if (-not $Force) { $cropArgs += "--skip-existing" }
 Invoke-Checked "seat crops" { & $Py @cropArgs }
 
 # ---------------------------------------------------------------- 6. CLIP features
-Write-Step "6/7 CLIP ViT-L/14 features"
+Write-Step "6/8 CLIP ViT-L/14 features"
 $featDir = Join-Path $Out "data\clip_vitl14_features"
 $featNpy = Join-Path $featDir "ALL_clip_vitl14_frame_features.npy"
 $featIdx = Join-Path $featDir "ALL_clip_vitl14_frame_index.parquet"
@@ -179,18 +185,27 @@ if ($featuresCurrent) {
 }
 
 # ---------------------------------------------------------------- 7. training
-Write-Step "7/7 visual GRU"
+Write-Step "7/8 visual GRU"
 $trainArgs = @("--quiet")
 if ($Quick) { $trainArgs += @("--seeds", "42", "--epochs", "3", "--bootstrap-runs", "100") }
 $splits = if ($Split -eq "both") { @("logo", "random") } else { @($Split) }
+$losses = if ($Loss -eq "both") { @("weighted", "unweighted") } else { @($Loss) }
 foreach ($s in $splits) {
-    Write-Host ""; Write-Host "--- split: $s"
-    Invoke-Checked "training ($s)" { & $Py -m frag.visual_gru --split $s @trainArgs }
+    foreach ($l in $losses) {
+        Write-Host ""; Write-Host "--- split: $s, loss: $l"
+        Invoke-Checked "training ($s, $l)" { & $Py -m frag.visual_gru --split $s --loss $l @trainArgs }
+    }
 }
+
+# ---------------------------------------------------------------- 8. comparison
+Write-Step "8/8 loss arms vs the train-mean baseline"
+$cmpArgs = @("-m", "frag.compare", "--splits") + $splits
+if ($Quick) { $cmpArgs += @("--bootstrap-runs", "200") }
+Invoke-Checked "comparison" { & $Py @cmpArgs }
 
 Write-Host ""
 Write-Host "Done." -ForegroundColor Green
-Write-Host "Results: outputs\frag\results\<split>\ (start with seed_summary.csv and reference_baselines.csv)"
-Write-Host "Models:  outputs\frag\models\<split>\*.pt"
+Write-Host "Results: outputs\frag\results\comparison_<split>.csv first, then <split>\ and <split>_unweighted\"
+Write-Host "Models:  outputs\frag\models\<split>\ and <split>_unweighted\ (*.pt)"
 Write-Host "Log:     $Log"
 Stop-Transcript | Out-Null

@@ -43,7 +43,8 @@ The script:
 5. Crops the students (`frag/seat_crops.py`).
 6. Extracts CLIP features (`frag/clip_features.py`). The first run downloads the free ViT-L/14
    weights once, about 900 MB, into `~/.cache/clip`.
-7. Trains and evaluates the GRU with both splits (`frag/visual_gru.py`).
+7. Trains and evaluates the GRU with both splits and both loss arms (`frag/visual_gru.py`).
+8. Compares the two loss arms with each other and with the train-mean baseline (`frag/compare.py`).
 
 The crop and feature steps are skipped when their output is already there and current, so a rerun
 resumes where it stopped.
@@ -53,6 +54,7 @@ Options:
 | Option | What it does |
 |---|---|
 | `-Split logo` or `-Split random` | run only one split |
+| `-Loss weighted` or `-Loss unweighted` | train only one loss arm |
 | `-Workers 8` | number of worker processes |
 | `-Force` | redo the crops and features |
 | `-SetupOnly` | stop after the installs and tests |
@@ -79,9 +81,20 @@ The full log goes to `outputs/frag/logs/`.
      Validation subjects for early stopping come from the training groups only.
    - `--split random`: one random 70/15/15 subject split, for a rough comparison with the thesis.
 
+   It also has **two loss arms**, both fixed before the full run, and both are reported:
+   - `--loss weighted`: the thesis's MSE, with inverse-frequency weights per attention bin
+     (alpha 0.5).
+   - `--loss unweighted`: plain MSE.
+
+   The arm was added after the quick trial: the weighting gave rare ratings up to 17.5× weight,
+   which pulls predictions away from the mean, while MAE and RMSE are scored unweighted.
+
    Every difference from the notebook is listed in the module docstring. In short: no demographic
    split or fairness metrics; loss-weight bins over the full 1–5 scale; a crop with no CLIP feature
    counts as a missing frame; features held in memory.
+4. **`frag/compare.py`** lines the two arms up row by row and reports each against the
+   train-mean baseline, and the two against each other. Each difference comes with a 95% CI from
+   resampling students. It does not pick a winner.
 
 Nothing is chosen on test data. The split, the hyperparameters and the early-stopping rule are
 fixed beforehand, and early stopping sees only validation subjects.
@@ -91,8 +104,11 @@ Each step can also be run on its own, from the repository root in `fyp-local`:
 ```powershell
 python -m frag.seat_crops --num-workers 4 --skip-existing
 python -m frag.clip_features --num-workers 4
-python -m frag.visual_gru --split logo --quiet
-python -m frag.visual_gru --split random --quiet
+python -m frag.visual_gru --split logo --loss weighted --quiet
+python -m frag.visual_gru --split logo --loss unweighted --quiet
+python -m frag.visual_gru --split random --loss weighted --quiet
+python -m frag.visual_gru --split random --loss unweighted --quiet
+python -m frag.compare
 ```
 
 ## Outputs
@@ -102,12 +118,13 @@ python -m frag.visual_gru --split random --quiet
 | `outputs/frag/data/fyp_seat_crops/…` | crops, `<group>/<experiment>/<camera>/<subject>/<frame>.png` (about 5–6 GB for the full scope) | no |
 | `outputs/frag/data/fyp_seat_crops.parquet`, `…_manifest.json` | the dataset and its build report | no |
 | `outputs/frag/data/clip_vitl14_features/` | CLIP features and index | no |
-| `outputs/frag/models/<split>/*.pt` | trained weights, one per fold and seed | no (`*.pt` is ignored repository-wide); about 1.6 MB each, so share them some other way if needed |
-| `outputs/frag/results/<split>/` | `seed_summary.csv` (headline: per-seed test MAE/RMSE/R², pooled over folds), `seed_results.csv`, `fold_seed_results.csv`, `reference_baselines.csv`, `subject_bootstrap_summary.csv`, `split_membership.csv`, `split_description.csv`, `train_bin_weights.csv`, `run_manifest.json` | yes |
-| `outputs/frag/results/<split>/predictions/`, `seed_ensemble_test_predictions.csv` | per-run test predictions | no (large, regenerable) |
+| `outputs/frag/models/<split>[_unweighted]/*.pt` | trained weights, one per fold and seed | no (`*.pt` is ignored repository-wide); about 1.6 MB each, so share them some other way if needed |
+| `outputs/frag/results/comparison_<split>.csv` | **start here**: both arms and the baseline, with paired differences and their CIs | yes |
+| `outputs/frag/results/<split>[_unweighted]/` | `seed_summary.csv` (headline: per-seed test MAE/RMSE/R², pooled over folds), `seed_results.csv`, `fold_seed_results.csv`, `reference_baselines.csv`, `subject_bootstrap_summary.csv`, `split_membership.csv`, `split_description.csv`, `train_bin_weights.csv`, `run_manifest.json` | yes |
+| `outputs/frag/results/<split>[_unweighted]/predictions/`, `seed_ensemble_test_predictions.csv` | per-run test predictions | no (large, regenerable) |
 | `outputs/frag/logs/` | run logs | no |
 
-**Read the results against the train-mean baseline** in `reference_baselines.csv`. A model that
+**Read the results against the train-mean baseline**: `comparison_<split>.csv` (or `reference_baselines.csv` for one arm). A model that
 does not beat a constant prediction has learnt nothing usable.
 
 `qwk_rounded`, the quadratic kappa after rounding to 1–5, is a diagnostic only. The FYP's own QWK is

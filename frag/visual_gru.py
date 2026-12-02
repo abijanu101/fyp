@@ -20,6 +20,9 @@ ReduceLROnPlateau, early stopping on validation RMSE and ten training seeds. Wha
   reach both ends of the scale.
 * Features are kept in memory (on the GPU when there is one) instead of a DataLoader over a memmap.
 * A diagnostic quadratic kappa on ratings rounded to 1-5 is reported next to MAE/RMSE/R2.
+* Two loss arms, both fixed before any full run (``--loss``): ``weighted`` is the notebook's
+  inverse-frequency weighted MSE (alpha 0.5); ``unweighted`` is plain MSE (alpha 0). Both are
+  reported side by side (``python -m frag.compare``); neither is picked on test results.
 
 Nothing is chosen on test data: the split, the hyperparameters and the early-stopping rule are
 fixed before training, and early stopping sees only validation subjects.
@@ -28,7 +31,9 @@ Adapted from github.com/cfragiadakis/Thesis (Visual Baseline.ipynb), MIT licence
 (frag/THESIS_LICENSE). Run from the FYP repository root::
 
     python -m frag.visual_gru --split logo
+    python -m frag.visual_gru --split logo --loss unweighted
     python -m frag.visual_gru --split random
+    python -m frag.visual_gru --split random --loss unweighted
 """
 
 from __future__ import annotations
@@ -56,6 +61,7 @@ SEQUENCE_LENGTH = 10
 MAX_MISSING_VISUAL_FRAMES = SEQUENCE_LENGTH - 1  # drop a sequence only if every frame is missing
 ATTENTION_BINS = [1, 2, 2.5, 3, 3.5, 5]
 WEIGHT_ALPHA = 0.5
+LOSS_ALPHA = {"weighted": WEIGHT_ALPHA, "unweighted": 0.0}  # alpha 0: every sample weight 1
 BATCH_SIZE = 32
 LEARNING_RATE = 1e-4
 WEIGHT_DECAY = 1e-4
@@ -232,6 +238,13 @@ class SplitTensors:
         return x, self.flags[idx], self.target[idx], self.weight[idx]
 
 
+def run_arm(split: str, loss: str) -> str:
+    """Results/models folder name: the split, plus a suffix for the non-default loss arm.
+
+    The weighted arm keeps the plain split name so earlier runs stay where they were."""
+    return split if loss == "weighted" else f"{split}_{loss}"
+
+
 def set_global_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -366,6 +379,8 @@ def parse_args(argv=None):
     p.add_argument("--index", type=Path,
                    default=Path("outputs/frag/data/clip_vitl14_features/ALL_clip_vitl14_frame_index.parquet"))
     p.add_argument("--split", choices=["logo", "random"], default="logo")
+    p.add_argument("--loss", choices=sorted(LOSS_ALPHA), default="weighted",
+                   help="weighted: the notebook's bin-weighted MSE (default); unweighted: plain MSE.")
     p.add_argument("--seeds", type=int, nargs="+", default=RUN_SEEDS)
     p.add_argument("--epochs", type=int, default=NUM_EPOCHS)
     p.add_argument("--patience", type=int, default=PATIENCE)
@@ -383,8 +398,10 @@ def main(argv=None) -> int:
     started = time.time()
     device = torch.device(args.device)
     log_epoch = (lambda *_: None) if args.quiet else print
-    results_dir = args.results_dir / args.split
-    models_dir = args.models_dir / args.split
+    arm = run_arm(args.split, args.loss)
+    alpha = LOSS_ALPHA[args.loss]
+    results_dir = args.results_dir / arm
+    models_dir = args.models_dir / arm
     (results_dir / "predictions").mkdir(parents=True, exist_ok=True)
     models_dir.mkdir(parents=True, exist_ok=True)
 
@@ -425,7 +442,7 @@ def main(argv=None) -> int:
         tr = sequences[sequences["subject_id"].isin(fold["train"])]
         va = sequences[sequences["subject_id"].isin(fold["val"])]
         te = sequences[sequences["subject_id"].isin(fold["test"])]
-        tr, va, te, table = add_attention_bin_weights(tr, va, te)
+        tr, va, te, table = add_attention_bin_weights(tr, va, te, alpha=alpha)
         imbalance.append(table.assign(fold=fold["fold"]))
         for name, d in (("train", tr), ("val", va), ("test", te)):
             descriptions.append({"fold": fold["fold"], **describe(name, d)})
@@ -437,7 +454,7 @@ def main(argv=None) -> int:
         train_t, val_t, test_t = (SplitTensors(d, device) for d in (tr, va, te))
 
         for seed in args.seeds:
-            run_name = f"visual_gru_{args.split}_{fold['fold']}_seed{seed}"
+            run_name = f"visual_gru_{arm}_{fold['fold']}_seed{seed}"
             print(f"  -- {run_name}")
             model, info = train_run(train_t, val_t, features, seed, models_dir / f"{run_name}.pt", device,
                                     args.epochs, args.patience, args.batch_size, log=log_epoch)
@@ -486,13 +503,13 @@ def main(argv=None) -> int:
     ev.save_prediction_frame(ensemble, results_dir / "seed_ensemble_test_predictions.csv")
 
     manifest = {
-        "experiment": EXPERIMENT_NAME, "split": args.split,
+        "experiment": EXPERIMENT_NAME, "split": args.split, "loss_arm": args.loss, "arm": arm,
         "settings": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
         "constants": {"sequence_length": SEQUENCE_LENGTH, "max_missing": MAX_MISSING_VISUAL_FRAMES,
-                      "attention_bins": ATTENTION_BINS, "weight_alpha": WEIGHT_ALPHA,
+                      "attention_bins": ATTENTION_BINS, "weight_alpha": alpha,
                       "learning_rate": LEARNING_RATE, "weight_decay": WEIGHT_DECAY,
                       "split_seed": SPLIT_SEED, "val_fraction_logo": VAL_FRACTION_LOGO,
-                      "loss": "weighted MSE", "early_stopping": "validation RMSE"},
+                      "loss": "bin-weighted MSE" if alpha else "MSE", "early_stopping": "validation RMSE"},
         "data": {"dataset_rows": int(len(frames)), "crops_without_feature": no_feature,
                  "sequences": int(len(sequences)), "subjects": int(sequences["subject_id"].nunique()),
                  "seconds_missing_crop": float(grid["missing_visual_input"].mean())},

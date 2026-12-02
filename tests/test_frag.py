@@ -295,5 +295,95 @@ class Training(unittest.TestCase):
         self.assertTrue(np.isnan(vg.qwk_rounded(np.array([3.0, 3.0]), np.array([3.1, 2.9]))))
 
 
+@unittest.skipIf(vg is None, "torch not installed")
+class LossArms(unittest.TestCase):
+    def test_unweighted_gives_every_sample_weight_one(self):
+        train = pd.DataFrame({"target": [1.0, 1.0, 1.0, 4.0, 2.7]})
+        other = pd.DataFrame({"target": [5.0, 2.7, 9.0]})
+        tr, va, te, _ = vg.add_attention_bin_weights(train, other, other, alpha=vg.LOSS_ALPHA["unweighted"])
+        for d in (tr, va, te):
+            self.assertTrue(np.allclose(d["sample_weight"], 1.0))
+
+    def test_run_arm_names(self):
+        self.assertEqual(vg.run_arm("logo", "weighted"), "logo")  # earlier runs keep their folder
+        self.assertEqual(vg.run_arm("logo", "unweighted"), "logo_unweighted")
+
+
+from frag import compare as cmp
+
+
+def write_arm(root: Path, name: str, preds: dict, train_means: dict, rows: pd.DataFrame) -> None:
+    """A fake visual_gru results folder: predictions/<run>_seed<seed>_test.csv + split_description.csv."""
+    d = root / name
+    (d / "predictions").mkdir(parents=True)
+    for seed, pred in preds.items():
+        for fold, part in rows.assign(pred=pred).groupby("fold"):
+            part.to_csv(d / "predictions" / f"visual_gru_{name}_{fold}_seed{seed}_test.csv", index=False)
+    pd.DataFrame([{"fold": f, "split": "train", "target_mean": m} for f, m in train_means.items()]
+                 ).to_csv(d / "split_description.csv", index=False)
+
+
+class Compare(unittest.TestCase):
+    def rows(self):
+        rng = np.random.default_rng(0)
+        out = []
+        for fold in ("group_01", "group_02"):
+            for s in range(6):
+                for t in range(5):
+                    out.append({"fold": fold, "subject_experiment_id": f"{fold}_e_s{s}", "time_sec": t,
+                                "subject_id": f"{fold}_s{s}", "true": float(rng.integers(2, 5))})
+        return pd.DataFrame(out)
+
+    def test_paired_report(self):
+        rows = self.rows()
+        means = {"group_01": 3.0, "group_02": 3.0}
+        perfect = rows["true"].to_numpy()
+        constant = np.full(len(rows), 3.0)          # identical to the baseline
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_arm(root, "logo", {42: constant, 100: constant}, means, rows)
+            write_arm(root, "logo_unweighted", {42: perfect, 100: perfect}, means, rows)
+            table = cmp.compare_split(root, "logo", n_boot=200, seed=0).set_index("row")
+        w, u = table.loc["weighted model"], table.loc["unweighted model"]
+        self.assertAlmostEqual(w["d_mae"], 0.0)                     # same as the baseline
+        self.assertAlmostEqual(w["d_mae_ci_low"], 0.0)
+        self.assertAlmostEqual(w["d_mae_ci_high"], 0.0)
+        self.assertAlmostEqual(u["mae_mean"], 0.0)
+        self.assertAlmostEqual(u["r2_mean"], 1.0)
+        base_mae = table.loc["train-mean baseline", "mae_mean"]
+        self.assertAlmostEqual(base_mae, float(np.mean(np.abs(rows["true"] - 3.0))))
+        diff = table.loc["unweighted - weighted"]
+        self.assertAlmostEqual(diff["d_mae"], -base_mae)
+        self.assertLessEqual(diff["d_mae_ci_low"], diff["d_mae"])
+        self.assertGreaterEqual(diff["d_mae_ci_high"], diff["d_mae"])
+        self.assertLess(diff["d_mae_ci_high"], 0)
+        self.assertEqual(int(w["seeds"]), 2)
+
+    def test_mismatched_rows_and_splits_are_refused(self):
+        rows = self.rows()
+        means = {"group_01": 3.0, "group_02": 3.0}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_arm(root, "logo", {42: np.full(len(rows), 3.0)}, means, rows)
+            write_arm(root, "logo_unweighted", {42: np.full(len(rows) - 5, 3.0)}, means, rows.iloc[5:])
+            with self.assertRaises(ValueError):
+                cmp.compare_split(root, "logo", n_boot=10, seed=0)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_arm(root, "logo", {42: np.full(len(rows), 3.0)}, means, rows)
+            write_arm(root, "logo_unweighted", {42: np.full(len(rows), 3.0)}, {"group_01": 2.0, "group_02": 3.0}, rows)
+            with self.assertRaises(ValueError):
+                cmp.compare_split(root, "logo", n_boot=10, seed=0)
+
+    def test_one_arm_only_and_none(self):
+        rows = self.rows()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertIsNone(cmp.compare_split(root, "logo", n_boot=10, seed=0))
+            write_arm(root, "logo", {42: np.full(len(rows), 3.0)}, {"group_01": 3.0, "group_02": 3.0}, rows)
+            table = cmp.compare_split(root, "logo", n_boot=10, seed=0)
+            self.assertEqual(table["row"].tolist(), ["weighted model", "train-mean baseline"])
+
+
 if __name__ == "__main__":
     unittest.main()
